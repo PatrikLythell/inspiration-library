@@ -783,7 +783,7 @@ export function Library({ initial }: { initial: string }) {
                 onDrop={(e) => dropOnBoard(e, b.id)}
                 title="Drop references or images here"
               >
-                <span className="lib-bcover">{b.covers?.[0] ? <img src={b.covers[0]} alt="" /> : null}</span>
+                <span className="lib-bcover">{b.covers?.[0] ? <img referrerPolicy="no-referrer" src={b.covers[0]} alt="" /> : null}</span>
                 <span className="lib-bname">{b.name}</span>
                 <em>{b.count}</em>
                 <button
@@ -907,7 +907,7 @@ export function Library({ initial }: { initial: string }) {
             />
             {imageQuery && (
               <span className="lib-imgchip">
-                <img src={imageQuery} alt="" />
+                <img referrerPolicy="no-referrer" src={imageQuery} alt="" />
                 <button
                   className="lib-save"
                   title="Add this image to the library"
@@ -1013,7 +1013,7 @@ export function Library({ initial }: { initial: string }) {
                       } else openCard(index)
                     }}
                   >
-                    <img src={src} alt={card.description} loading="lazy" decoding="async" />
+                    <img referrerPolicy="no-referrer" src={src} alt={card.description} loading="lazy" decoding="async" />
                     <figcaption>
                       <span className="lib-pal">
                         {card.palette.slice(0, 5).map((p, i) => (
@@ -1181,7 +1181,7 @@ function Lightbox({
   return (
     <div className="lib-lb" onClick={onClose}>
       <div className="lib-lb-img" onClick={(e) => e.stopPropagation()}>
-        <img src={card.large ?? card.grid ?? card.thumb ?? ''} alt={card.description} />
+        <img referrerPolicy="no-referrer" src={card.large ?? card.grid ?? card.thumb ?? ''} alt={card.description} />
       </div>
       <aside className="lib-lb-panel" onClick={(e) => e.stopPropagation()}>
         {onBack && (
@@ -1252,7 +1252,7 @@ function Lightbox({
           {similar === null && <span className="lib-spin" />}
           {similar?.map((s) => (
             <button key={s.id} onClick={() => onOpen(s)} title={s.credit}>
-              <img src={s.thumb ?? s.grid ?? ''} alt={s.description} loading="lazy" />
+              <img referrerPolicy="no-referrer" src={s.thumb ?? s.grid ?? ''} alt={s.description} loading="lazy" />
             </button>
           ))}
         </div>
