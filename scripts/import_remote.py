@@ -1,6 +1,6 @@
 """Import sidecars (+ images + vectors) into a deployed library over HTTPS.
 
-  BASE=https://... EMAIL=... PASSWORD=... [CONCURRENCY=6] python3 scripts/import_remote.py SOURCE DIR [NPY IDS_JSON]
+  BASE=https://... (EMAIL=... PASSWORD=... | IMPORT_TOKEN=...) [CONCURRENCY=6] python3 scripts/import_remote.py SOURCE DIR [NPY IDS_JSON]
 
 One request per reference. Resumable: references already in the library (with image and vector)
 are skipped, so the same command can simply be run again after an interruption.
@@ -25,6 +25,9 @@ if os.environ.get('BYPASS'):
 
 
 def login():
+    if os.environ.get('IMPORT_TOKEN'):
+        s.headers['x-import-token'] = os.environ['IMPORT_TOKEN']
+        return
     tok = s.post(f'{BASE}/api/users/login', json={'email': os.environ['EMAIL'], 'password': os.environ['PASSWORD']}).json()['token']
     s.headers['Authorization'] = f'JWT {tok}'
 

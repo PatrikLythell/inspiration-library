@@ -37,7 +37,7 @@ export const References: CollectionConfig = {
       type: 'select',
       required: true,
       index: true,
-      options: ['brandarchive', 'visualjournal', 'creativeboom', 'upload'],
+      options: ['brandarchive', 'visualjournal', 'creativeboom', 'bpando', 'upload'],
     },
     {
       name: 'storage',

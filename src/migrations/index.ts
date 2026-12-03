@@ -1,6 +1,7 @@
 import * as migration_20261123_105517_initial from './20261123_105517_initial';
 import * as migration_20261123_142818_boards_and_uploads from './20261123_142818_boards_and_uploads';
 import * as migration_20261124_085816_lean_storage from './20261124_085816_lean_storage';
+import * as migration_20261203_100000_bpando_source from './20261203_100000_bpando_source';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261124_085816_lean_storage.up,
     down: migration_20261124_085816_lean_storage.down,
-    name: '20261124_085816_lean_storage'
+    name: '20261124_085816_lean_storage',
+  },
+  {
+    up: migration_20261203_100000_bpando_source.up,
+    down: migration_20261203_100000_bpando_source.down,
+    name: '20261203_100000_bpando_source',
   },
 ];
