@@ -752,9 +752,12 @@ export function Library({ initial }: { initial: string }) {
       onDrop={(e) => onDrop(e, 'search')}
     >
       <aside className="lib-side">
-        <div className="lib-brand">
-          <span className="lib-logo" aria-hidden>◐</span> Library
-        </div>
+        <nav className="sec-switch" aria-label="Section">
+          <a href="/library" className="on" aria-current="page">
+            Design
+          </a>
+          <a href="/campaigns">Campaigns</a>
+        </nav>
 
         <section className="lib-section">
           <h3 className="lib-boardhead">

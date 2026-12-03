@@ -157,6 +157,7 @@ export interface Config {
   blocks: {};
   collections: {
     references: Reference;
+    campaigns: Campaign;
     boards: Board;
     media: Media;
     users: User;
@@ -171,6 +172,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     references: ReferencesSelect<false> | ReferencesSelect<true>;
+    campaigns: CampaignsSelect<false> | CampaignsSelect<true>;
     boards: BoardsSelect<false> | BoardsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -466,6 +468,133 @@ export interface Tag {
   _h_titlePath?: string | null;
 }
 /**
+ * Advertising campaigns, searched by idea. Browse at /campaigns.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns".
+ */
+export interface Campaign {
+  id: number;
+  sourceKey: string;
+  source: 'adsoftheworld' | '100wattaren' | 'upload';
+  status?: ('active' | 'hidden' | 'duplicate' | 'dead-link') | null;
+  title: string;
+  brand?: string | null;
+  agency?: string | null;
+  year?: number | null;
+  country?: string | null;
+  region?: string | null;
+  /**
+   * string[]
+   */
+  industries?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * string[]: media types from the source (Film, Print, OOH …)
+   */
+  channels?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * string[], e.g. "100-wattaren 2024: 100 W", "Cannes Lions Grand Prix"
+   */
+  awards?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Award or source category
+   */
+  category?: string | null;
+  /**
+   * Source text (case summary)
+   */
+  description?: string | null;
+  /**
+   * AI idea card (English), the basis for idea search
+   */
+  idea?: {
+    idea?: string | null;
+    insight?: string | null;
+    abstractIdea?: string | null;
+    mechanics?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    strategicRole?: string | null;
+    tone?: string | null;
+    themes?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    results?: string | null;
+  };
+  /**
+   * string[]: image URLs on the source (link-only, never stored)
+   */
+  images?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * string[]: YouTube / Vimeo URLs, played with the source player
+   */
+  videos?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  credits?: string | null;
+  sourceUrl?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "boards".
  */
@@ -520,6 +649,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'references';
         value: number | Reference;
+      } | null)
+    | ({
+        relationTo: 'campaigns';
+        value: number | Campaign;
       } | null)
     | ({
         relationTo: 'boards';
@@ -642,6 +775,46 @@ export interface ReferencesSelect<T extends boolean = true> {
   addedBy?: T;
   width?: T;
   height?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns_select".
+ */
+export interface CampaignsSelect<T extends boolean = true> {
+  sourceKey?: T;
+  source?: T;
+  status?: T;
+  title?: T;
+  brand?: T;
+  agency?: T;
+  year?: T;
+  country?: T;
+  region?: T;
+  industries?: T;
+  channels?: T;
+  awards?: T;
+  category?: T;
+  description?: T;
+  idea?:
+    | T
+    | {
+        idea?: T;
+        insight?: T;
+        abstractIdea?: T;
+        mechanics?: T;
+        strategicRole?: T;
+        tone?: T;
+        themes?: T;
+        results?: T;
+      };
+  images?: T;
+  videos?: T;
+  credits?: T;
+  sourceUrl?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -891,7 +1064,7 @@ export interface CollectionsWidget {
 export interface CollectionQueryWidget {
   data?: {
     title?: string | null;
-    relatedCollection: 'references' | 'boards' | 'media' | 'users' | 'folders' | 'tags';
+    relatedCollection: 'references' | 'campaigns' | 'boards' | 'media' | 'users' | 'folders' | 'tags';
     where?:
       | {
           [k: string]: unknown;
@@ -913,7 +1086,7 @@ export interface CollectionQueryWidget {
  */
 export interface ActivityWidget {
   data?: {
-    excludedCollections?: ('references' | 'boards' | 'media' | 'users' | 'folders' | 'tags')[] | null;
+    excludedCollections?: ('references' | 'campaigns' | 'boards' | 'media' | 'users' | 'folders' | 'tags')[] | null;
   };
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }

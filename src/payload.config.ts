@@ -9,18 +9,20 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { Boards } from './collections/Boards'
+import { Campaigns } from './collections/Campaigns'
 import { Folders } from './collections/Folders'
 import { Media } from './collections/Media'
 import { References } from './collections/References'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { migrations } from './migrations'
+import { campaignTools } from './mcp/campaignTools'
 import { referenceTools } from './mcp/tools'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-/** Built-in CRUD tools are switched off so assistants only see the reference capability. */
+/** Built-in CRUD tools are switched off so assistants only see the reference and campaign capabilities. */
 const BUILTINS = [
   'count',
   'countVersions',
@@ -55,7 +57,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [References, Boards, Media, Users, Folders, Tags],
+  collections: [References, Campaigns, Boards, Media, Users, Folders, Tags],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
@@ -87,6 +89,18 @@ export default buildConfig({
               .using('hnsw', t.embedding_1536.op('halfvec_cosine_ops')),
           }),
         })
+        // Campaign idea vectors (same model, 1536 dims): idea card + abstract idea, fused at query time.
+        extendTable({
+          table: schema.tables.campaigns,
+          columns: {
+            emb_card: halfvec('emb_card', { dimensions: 1536 }),
+            emb_abstract: halfvec('emb_abstract', { dimensions: 1536 }),
+          },
+          extraConfig: (t: any) => ({
+            campaigns_emb_card_hnsw: index('campaigns_emb_card_hnsw').using('hnsw', t.emb_card.op('halfvec_cosine_ops')),
+            campaigns_emb_abstract_hnsw: index('campaigns_emb_abstract_hnsw').using('hnsw', t.emb_abstract.op('halfvec_cosine_ops')),
+          }),
+        })
         return schema
       },
     ],
@@ -104,13 +118,14 @@ export default buildConfig({
     mcpPlugin({
       collections: {
         references: noBuiltins,
+        campaigns: noBuiltins,
         boards: noBuiltins,
         media: noBuiltins,
         users: noBuiltins,
         folders: noBuiltins,
         tags: noBuiltins,
       },
-      tools: referenceTools,
+      tools: { ...referenceTools, ...campaignTools },
     }),
   ],
   upload: {
