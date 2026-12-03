@@ -74,6 +74,9 @@ export function embedUrl(u: string): string | null {
   return null
 }
 
+/** A video file on the source's own CDN (e.g. Ads of the World's mp4s), played with a plain <video>. */
+export const isVideoFile = (u: string) => /^https:\/\/[^/]+\/[^?#]+\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)
+
 const toggle = (f: Filters, k: FacetKey, v: string): Filters => {
   const cur = f[k] ?? []
   const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]
@@ -149,8 +152,8 @@ function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOp
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
-  const videos = (c?.videos ?? []).map(embedUrl).filter(Boolean) as string[]
-  const slides = [...videos.map((v) => ({ kind: 'video' as const, url: v })), ...(c?.images ?? []).map((u) => ({ kind: 'image' as const, url: u }))]
+  const videos = (c?.videos ?? []).map((u) => (isVideoFile(u) ? { kind: 'file' as const, url: u } : { kind: 'video' as const, url: embedUrl(u) ?? '' })).filter((v) => v.url)
+  const slides = [...videos, ...(c?.images ?? []).map((u) => ({ kind: 'image' as const, url: u }))]
   const cur = slides[media]
   return (
     <div className="cmp-overlay" onClick={onClose}>
@@ -165,7 +168,9 @@ function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOp
         ) : (
           <>
             <div className="cmp-stage">
-              {cur?.kind === 'video' ? (
+              {cur?.kind === 'file' ? (
+                <video key={cur.url} src={cur.url} controls playsInline preload="metadata" poster={c.images[0] || undefined} />
+              ) : cur?.kind === 'video' ? (
                 <iframe
                   src={cur.url}
                   title={c.title}
@@ -183,7 +188,7 @@ function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOp
               <div className="cmp-strip">
                 {slides.map((s, i) => (
                   <button key={s.url} className={i === media ? 'on' : ''} onClick={() => setMedia(i)}>
-                    {s.kind === 'video' ? <span className="cmp-film">▶ Film</span> : <img src={s.url} alt="" referrerPolicy="no-referrer" />}
+                    {s.kind !== 'image' ? <span className="cmp-film">▶ Film</span> : <img src={s.url} alt="" referrerPolicy="no-referrer" />}
                   </button>
                 ))}
               </div>
