@@ -484,12 +484,20 @@ export function Library({ initial }: { initial: string }) {
       setNav(cur)
       return
     }
+    // Only diving in (opening an image, similar, look-alikes) adds a level to the trail.
+    // Search text, filters, colours and boards just update the current level's URL.
+    const dive = (p: URLSearchParams) => ['ref', 'sim', 'img'].map((k) => p.get(k) ?? '').join('|')
     const before = new URLSearchParams(window.location.search)
     const after = new URLSearchParams(qs)
-    before.delete('q')
-    after.delete('q')
-    const typingOnly = before.toString() === after.toString()
-    if (replaceNext.current || typingOnly) {
+    const sameLevel = dive(before) === dive(after)
+    if (!sameLevel && dive(after) === '||') {
+      // Back out to a plain browsing view: start a fresh trail.
+      const next: NavState = { depth: 0, crumbs: [], img: null }
+      window.history.pushState(next, '', url)
+      setNav(next)
+      return
+    }
+    if (replaceNext.current || sameLevel) {
       replaceNext.current = false
       const next = { ...cur, img: view.img?.startsWith('data:') ? view.img : null }
       window.history.replaceState(next, '', url)
