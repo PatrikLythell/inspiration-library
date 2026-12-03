@@ -229,7 +229,7 @@ export interface UserAuthOperations {
 export interface Reference {
   id: number;
   sourceKey: string;
-  source: 'brandarchive' | 'visualjournal' | 'creativeboom' | 'upload';
+  source: 'brandarchive' | 'visualjournal' | 'creativeboom' | 'bpando' | 'upload';
   storage: 'hosted' | 'linked';
   status?: ('active' | 'hidden' | 'duplicate' | 'dead-link') | null;
   image?: (number | null) | Media;
