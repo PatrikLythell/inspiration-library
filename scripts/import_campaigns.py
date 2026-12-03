@@ -1,7 +1,7 @@
 """Import campaigns (pilot format) into the library: POST /api/campaigns/import, one per request.
 
 Input folder layout (from the campaigns pilot):
-  raw/<slug>.json    scraped fields (link-only: text, image/video URLs)
+  raw/<slug>.json    (or raw2/) scraped fields (link-only: text, image/video URLs)
   cards/<slug>.json  AI idea card (idea, insight, abstract_idea, mechanics, strategic_role, tone, themes, results)
   emb_cache.json     optional: {"card:<slug>": [...], "abstract:<slug>": [...]} vectors; else the server embeds
 
@@ -39,6 +39,10 @@ def award_from_collection(col):
     year = y.group(1) if y else ""
     if "cannes" in col:
         return f"Cannes Lions Grand Prix {year}".strip()
+    if "clio-health" in col:
+        return f"Clio Health {year}".strip()
+    if "clio-music" in col:
+        return f"Clio Music {year}".strip()
     if "clio" in col:
         return f"Clio Awards {year}".strip()
     return None
@@ -51,6 +55,8 @@ def to_campaign(raw, card):
     if not year:
         m = re.search(r"published in .*?(\d{4})", raw.get("summary_line") or "")
         year = int(m.group(1)) if m else None
+    if not year and isinstance(card.get("year"), int):
+        year = card["year"]
     awards = [raw["award"]] if raw.get("award") else []
     a = award_from_collection(raw.get("source_collection"))
     if a:
@@ -97,11 +103,12 @@ for src in ("adsoftheworld", "100wattaren"):
         print("keys failed", src, e)
 
 jobs = []
-for fn in sorted(os.listdir(os.path.join(D, "raw"))):
+RAW = os.path.join(D, "raw2") if os.path.isdir(os.path.join(D, "raw2")) else os.path.join(D, "raw")
+for fn in sorted(os.listdir(RAW)):
     cp = os.path.join(D, "cards", fn)
     if not fn.endswith(".json") or not os.path.exists(cp):
         continue
-    raw = json.load(open(os.path.join(D, "raw", fn)))
+    raw = json.load(open(os.path.join(RAW, fn)))
     c = to_campaign(raw, json.load(open(cp)))
     if c["sourceKey"] in done:
         continue
