@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import type { Endpoint, PayloadRequest } from 'payload'
 
 import { addReference, fetchImage } from '../import/add'
@@ -15,6 +16,18 @@ const body = async (req: PayloadRequest): Promise<any> => {
 
 const guard = (req: PayloadRequest) =>
   req.user ? null : Response.json({ error: 'Sign in first' }, { status: 401 })
+
+/**
+ * Bulk import (import + keys only): a signed-in user, or the x-import-token header matching IMPORT_TOKEN.
+ * Lets a scrape pipeline import without a user password. Off unless IMPORT_TOKEN (32+ chars) is set.
+ */
+const importGuard = (req: PayloadRequest) => {
+  if (req.user) return null
+  const want = process.env.IMPORT_TOKEN ?? ''
+  const got = req.headers.get('x-import-token') ?? ''
+  if (want.length >= 32 && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want))) return null
+  return Response.json({ error: 'Sign in first' }, { status: 401 })
+}
 
 /** POST /api/references/search {query?, imageUrl?, colors?, filters?, limit?, offset?} */
 export const searchEndpoint: Endpoint = {
@@ -53,7 +66,7 @@ export const importEndpoint: Endpoint = {
   path: '/import',
   method: 'post',
   handler: async (req) => {
-    const denied = guard(req)
+    const denied = importGuard(req)
     if (denied) return denied
     const b = await body(req)
     if (!b.source || !b.sidecar?.id) return Response.json({ error: 'source and sidecar.id required' }, { status: 400 })
@@ -169,7 +182,7 @@ export const keysEndpoint: Endpoint = {
   path: '/keys',
   method: 'get',
   handler: async (req) => {
-    const denied = guard(req)
+    const denied = importGuard(req)
     if (denied) return denied
     const u = new URL(req.url ?? 'http://x')
     const after = Number(u.searchParams.get('after') ?? 0)
