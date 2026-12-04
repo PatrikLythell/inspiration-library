@@ -34,6 +34,8 @@ type Campaign = {
   credits?: string
 }
 type Facet = { value: string; count: number }
+/** A campaign you came from, shown as a mini thumb + title so you can step back. */
+type Crumb = { id: number; title: string; image: string | null }
 type Filters = Partial<Record<FacetKey, string[]>>
 type FacetKey = 'mechanics' | 'industries' | 'channels' | 'roles' | 'sources' | 'countries'
 
@@ -115,6 +117,16 @@ function Thumb({ c, big }: { c: Campaign; big?: boolean }) {
   return <img src={c.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
 }
 
+function Ref({ c, onClick, title }: { c: Crumb; onClick: () => void; title?: string }) {
+  const [broken, setBroken] = useState(false)
+  return (
+    <button className="cmp-ref" onClick={onClick} title={title ?? `Open ${c.title}`}>
+      {c.image && !broken ? <img src={c.image} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : <span className="cmp-ref-blank" />}
+      <span className="cmp-ref-t">{c.title}</span>
+    </button>
+  )
+}
+
 function CampaignCard({ c, onOpen }: { c: Campaign; onOpen: (id: number) => void }) {
   return (
     <button className="cmp-card" onClick={() => onOpen(c.id)}>
@@ -138,10 +150,23 @@ function CampaignCard({ c, onOpen }: { c: Campaign; onOpen: (id: number) => void
   )
 }
 
-function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOpen: (id: number) => void }) {
+function Detail({
+  id,
+  trail,
+  onClose,
+  onOpen,
+  onBack,
+}: {
+  id: number
+  trail: Crumb[]
+  onClose: () => void
+  onOpen: (id: number, from: Crumb) => void
+  onBack: (index: number) => void
+}) {
   const [c, setC] = useState<Campaign | null>(null)
   const [similar, setSimilar] = useState<Campaign[] | null>(null)
   const [media, setMedia] = useState(0)
+  const box = useRef<HTMLElement>(null)
   // Remounted per campaign (key={id}), so state starts empty for each one.
   useEffect(() => {
     api<Campaign>(`/${id}/card`).then(setC).catch(() => undefined)
@@ -157,7 +182,7 @@ function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOp
   const cur = slides[media]
   return (
     <div className="cmp-overlay" onClick={onClose}>
-      <article className="cmp-detail" onClick={(e) => e.stopPropagation()}>
+      <article className="cmp-detail" ref={box} onClick={(e) => e.stopPropagation()}>
         <button className="cmp-close" onClick={onClose} aria-label="Close">
           ✕
         </button>
@@ -167,6 +192,20 @@ function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOp
           </div>
         ) : (
           <>
+            {trail.length > 0 && (
+              <nav className="cmp-trail" aria-label="Where you came from">
+                <button className="cmp-back" onClick={() => onBack(trail.length - 1)}>
+                  ‹ Back
+                </button>
+                {trail.map((t, i) => (
+                  <React.Fragment key={`${t.id}-${i}`}>
+                    <Ref c={t} onClick={() => onBack(i)} />
+                    <span className="cmp-trail-sep">›</span>
+                  </React.Fragment>
+                ))}
+                <span className="cmp-trail-here">{c.title}</span>
+              </nav>
+            )}
             <div className="cmp-stage">
               {cur?.kind === 'file' ? (
                 <video key={cur.url} src={cur.url} controls playsInline preload="metadata" poster={c.images[0] || undefined} />
@@ -280,13 +319,16 @@ function Detail({ id, onClose, onOpen }: { id: number; onClose: () => void; onOp
               </aside>
             </div>
             <section className="cmp-similar">
-              <h3>Similar ideas</h3>
+              <h3>
+                Similar ideas to{' '}
+                <Ref c={{ id: c.id, title: c.title, image: c.image }} onClick={() => box.current?.scrollIntoView({ behavior: 'smooth' })} title="Back to the top of this campaign" />
+              </h3>
               {similar === null ? (
                 <span className="lib-spin" />
               ) : similar.length ? (
                 <div className="cmp-grid small">
                   {similar.map((s) => (
-                    <CampaignCard key={s.id} c={s} onOpen={onOpen} />
+                    <CampaignCard key={s.id} c={s} onOpen={(sid) => onOpen(sid, { id: c.id, title: c.title, image: c.image })} />
                   ))}
                 </div>
               ) : (
@@ -306,6 +348,7 @@ export function Campaigns({ initial }: { initial: string }) {
   const [q, setQ] = useState(start.q)
   const [filters, setFilters] = useState<Filters>(start.filters)
   const [open, setOpen] = useState<number | null>(start.open)
+  const [trail, setTrail] = useState<Crumb[]>([])
   const [results, setResults] = useState<Campaign[]>([])
   const [total, setTotal] = useState<number | null>(null)
   const [facets, setFacets] = useState<Partial<Record<FacetKey, Facet[]>>>({})
@@ -343,7 +386,18 @@ export function Campaigns({ initial }: { initial: string }) {
   useEffect(() => writeUrl(q, filters, open), [q, filters, open])
 
   const active = FACET_ORDER.flatMap((k) => (filters[k] ?? []).map((v) => ({ k, v })))
-  const closeDetail = useCallback(() => setOpen(null), [])
+  const closeDetail = useCallback(() => (setOpen(null), setTrail([])), [])
+  const openFromGrid = useCallback((id: number) => (setTrail([]), setOpen(id)), [])
+  const openSimilar = useCallback((id: number, from: Crumb) => (setTrail((t) => [...t, from]), setOpen(id)), [])
+  const goBack = useCallback(
+    (i: number) => {
+      const to = trail[i]
+      if (!to) return
+      setTrail(trail.slice(0, i))
+      setOpen(to.id)
+    },
+    [trail],
+  )
 
   return (
     <div className="lib">
@@ -439,7 +493,7 @@ export function Campaigns({ initial }: { initial: string }) {
           ) : (
             <div className="cmp-grid">
               {results.map((c) => (
-                <CampaignCard key={c.id} c={c} onOpen={setOpen} />
+                <CampaignCard key={c.id} c={c} onOpen={openFromGrid} />
               ))}
             </div>
           )}
@@ -452,7 +506,7 @@ export function Campaigns({ initial }: { initial: string }) {
           )}
         </div>
       </main>
-      {open !== null && <Detail key={open} id={open} onClose={closeDetail} onOpen={setOpen} />}
+      {open !== null && <Detail key={open} id={open} trail={trail} onClose={closeDetail} onOpen={openSimilar} onBack={goBack} />}
     </div>
   )
 }
