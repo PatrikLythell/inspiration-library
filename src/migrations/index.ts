@@ -3,6 +3,7 @@ import * as migration_20261123_142818_boards_and_uploads from './20261123_142818
 import * as migration_20261124_085816_lean_storage from './20261124_085816_lean_storage';
 import * as migration_20261203_100000_bpando_source from './20261203_100000_bpando_source';
 import * as migration_20261203_125241_campaigns from './20261203_125241_campaigns';
+import * as migration_20261204_135001_campaign_boards from './20261204_135001_campaign_boards';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261203_125241_campaigns.up,
     down: migration_20261203_125241_campaigns.down,
-    name: '20261203_125241_campaigns'
+    name: '20261203_125241_campaigns',
+  },
+  {
+    up: migration_20261204_135001_campaign_boards.up,
+    down: migration_20261204_135001_campaign_boards.down,
+    name: '20261204_135001_campaign_boards'
   },
 ];
