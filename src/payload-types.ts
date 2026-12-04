@@ -158,6 +158,7 @@ export interface Config {
   collections: {
     references: Reference;
     campaigns: Campaign;
+    'campaign-boards': CampaignBoard;
     boards: Board;
     media: Media;
     users: User;
@@ -173,6 +174,7 @@ export interface Config {
   collectionsSelect: {
     references: ReferencesSelect<false> | ReferencesSelect<true>;
     campaigns: CampaignsSelect<false> | CampaignsSelect<true>;
+    'campaign-boards': CampaignBoardsSelect<false> | CampaignBoardsSelect<true>;
     boards: BoardsSelect<false> | BoardsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -596,6 +598,32 @@ export interface Campaign {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaign-boards".
+ */
+export interface CampaignBoard {
+  id: number;
+  name: string;
+  items?:
+    | {
+        campaign: number | Campaign;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  owner?: (number | null) | User;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "boards".
  */
 export interface Board {
@@ -653,6 +681,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'campaigns';
         value: number | Campaign;
+      } | null)
+    | ({
+        relationTo: 'campaign-boards';
+        value: number | CampaignBoard;
       } | null)
     | ({
         relationTo: 'boards';
@@ -815,6 +847,25 @@ export interface CampaignsSelect<T extends boolean = true> {
   videos?: T;
   credits?: T;
   sourceUrl?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaign-boards_select".
+ */
+export interface CampaignBoardsSelect<T extends boolean = true> {
+  name?: T;
+  items?:
+    | T
+    | {
+        campaign?: T;
+        note?: T;
+        id?: T;
+      };
+  owner?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -1064,7 +1115,8 @@ export interface CollectionsWidget {
 export interface CollectionQueryWidget {
   data?: {
     title?: string | null;
-    relatedCollection: 'references' | 'campaigns' | 'boards' | 'media' | 'users' | 'folders' | 'tags';
+    relatedCollection:
+      'references' | 'campaigns' | 'campaign-boards' | 'boards' | 'media' | 'users' | 'folders' | 'tags';
     where?:
       | {
           [k: string]: unknown;
@@ -1086,7 +1138,8 @@ export interface CollectionQueryWidget {
  */
 export interface ActivityWidget {
   data?: {
-    excludedCollections?: ('references' | 'campaigns' | 'boards' | 'media' | 'users' | 'folders' | 'tags')[] | null;
+    excludedCollections?:
+      ('references' | 'campaigns' | 'campaign-boards' | 'boards' | 'media' | 'users' | 'folders' | 'tags')[] | null;
   };
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }

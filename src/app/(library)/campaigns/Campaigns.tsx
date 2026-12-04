@@ -36,6 +36,19 @@ type Campaign = {
 type Facet = { value: string; count: number }
 /** A campaign you came from, shown as a mini thumb + title so you can step back. */
 type Crumb = { id: number; title: string; image: string | null }
+type CBoard = { id: number; name: string; count: number; covers: string[] }
+const crumbOf = (c: Campaign): Crumb => ({ id: c.id, title: c.title, image: c.image })
+
+async function boardsApi<T>(path: string, body?: unknown, method?: string): Promise<T> {
+  const res = await fetch(`/api/campaign-boards${path}`, {
+    method: method ?? (body === undefined ? 'GET' : 'POST'),
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`${res.status}`)
+  return res.json()
+}
 type Filters = Partial<Record<FacetKey, string[]>>
 type FacetKey = 'mechanics' | 'industries' | 'channels' | 'roles' | 'sources' | 'countries'
 
@@ -127,6 +140,34 @@ function Ref({ c, onClick, title }: { c: Crumb; onClick: () => void; title?: str
   )
 }
 
+type CardActions = { onBoard?: (c: Campaign) => void; onSimilar?: (c: Campaign) => void; onRemove?: (c: Campaign) => void }
+
+/** The campaign card, unchanged, with small hover actions laid over the image corner. */
+function CampaignCell({ c, onOpen, onBoard, onSimilar, onRemove }: { c: Campaign; onOpen: (id: number) => void } & CardActions) {
+  return (
+    <div className="cmp-cell">
+      <CampaignCard c={c} onOpen={onOpen} />
+      <div className="cmp-acts">
+        {onSimilar && (
+          <button title="More like this" aria-label="More like this" onClick={() => onSimilar(c)}>
+            ≈
+          </button>
+        )}
+        {onBoard && (
+          <button title="Add to board" aria-label="Add to board" onClick={() => onBoard(c)}>
+            +
+          </button>
+        )}
+        {onRemove && (
+          <button title="Remove from board" aria-label="Remove from board" onClick={() => onRemove(c)}>
+            −
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function CampaignCard({ c, onOpen }: { c: Campaign; onOpen: (id: number) => void }) {
   return (
     <button className="cmp-card" onClick={() => onOpen(c.id)}>
@@ -156,12 +197,16 @@ function Detail({
   onClose,
   onOpen,
   onBack,
+  onBoard,
+  onSimilar,
 }: {
   id: number
   trail: Crumb[]
   onClose: () => void
   onOpen: (id: number, from: Crumb) => void
   onBack: (index: number) => void
+  onBoard: (c: Campaign) => void
+  onSimilar: (c: Campaign) => void
 }) {
   const [c, setC] = useState<Campaign | null>(null)
   const [similar, setSimilar] = useState<Campaign[] | null>(null)
@@ -271,6 +316,10 @@ function Detail({
                 )}
               </div>
               <aside className="cmp-facts">
+                <div className="cmp-actions">
+                  <button onClick={() => onBoard(c)}>Add to board</button>
+                  <button onClick={() => onSimilar(c)}>More like this</button>
+                </div>
                 {c.idea.mechanics.length > 0 && (
                   <div>
                     <h4>Mechanics</h4>
@@ -328,7 +377,7 @@ function Detail({
               ) : similar.length ? (
                 <div className="cmp-grid small">
                   {similar.map((s) => (
-                    <CampaignCard key={s.id} c={s} onOpen={(sid) => onOpen(sid, { id: c.id, title: c.title, image: c.image })} />
+                    <CampaignCell key={s.id} c={s} onOpen={(sid) => onOpen(sid, crumbOf(c))} onBoard={onBoard} />
                   ))}
                 </div>
               ) : (
@@ -342,6 +391,67 @@ function Detail({
   )
 }
 
+function CampaignBoardPicker({
+  boards,
+  title,
+  onPick,
+  onCreate,
+  onClose,
+}: {
+  boards: CBoard[]
+  title: string
+  onPick: (id: number) => void
+  onCreate: (name: string) => void
+  onClose: () => void
+}) {
+  const [q, setQ] = useState('')
+  const [hi, setHi] = useState(0)
+  const list = boards.filter((b) => b.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const canCreate = Boolean(q.trim()) && !boards.some((b) => b.name.toLowerCase() === q.trim().toLowerCase())
+  return (
+    <div className="lib-pick-bg" onClick={onClose}>
+      <div className="lib-pick" onClick={(e) => e.stopPropagation()}>
+        <p>Add “{title}” to a campaign board</p>
+        <input
+          autoFocus
+          value={q}
+          placeholder="Find or create a board"
+          onChange={(e) => {
+            setQ(e.target.value)
+            setHi(0)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') setHi((h) => Math.min(h + 1, list.length - (canCreate ? 0 : 1)))
+            else if (e.key === 'ArrowUp') setHi((h) => Math.max(h - 1, 0))
+            else if (e.key === 'Escape') {
+              e.stopPropagation()
+              onClose()
+            }
+            else if (e.key === 'Enter') {
+              if (list[hi]) onPick(list[hi].id)
+              else if (canCreate) onCreate(q.trim())
+            }
+          }}
+        />
+        <ul>
+          {list.map((b, i) => (
+            <li key={b.id} className={i === hi ? 'on' : ''} onMouseEnter={() => setHi(i)} onClick={() => onPick(b.id)}>
+              <span>{b.name}</span>
+              <em>{b.count}</em>
+            </li>
+          ))}
+          {canCreate && (
+            <li className={hi === list.length ? 'on' : ''} onMouseEnter={() => setHi(list.length)} onClick={() => onCreate(q.trim())}>
+              <span>+ Create “{q.trim()}”</span>
+            </li>
+          )}
+          {!list.length && !canCreate && <li className="lib-pick-empty">Type a name to create your first board</li>}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
 export function Campaigns({ initial }: { initial: string }) {
   const start = readUrl(initial)
   const [input, setInput] = useState(start.q)
@@ -349,6 +459,11 @@ export function Campaigns({ initial }: { initial: string }) {
   const [filters, setFilters] = useState<Filters>(start.filters)
   const [open, setOpen] = useState<number | null>(start.open)
   const [trail, setTrail] = useState<Crumb[]>([])
+  const [boards, setBoards] = useState<CBoard[]>([])
+  const [board, setBoard] = useState<number | null>(null)
+  const [simTo, setSimTo] = useState<Crumb | null>(null)
+  const [picker, setPicker] = useState<Campaign | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
   const [results, setResults] = useState<Campaign[]>([])
   const [total, setTotal] = useState<number | null>(null)
   const [facets, setFacets] = useState<Partial<Record<FacetKey, Facet[]>>>({})
@@ -363,6 +478,16 @@ export function Campaigns({ initial }: { initial: string }) {
       setLoading(true)
       setError(null)
       try {
+        if (board || simTo) {
+          const r = board
+            ? await boardsApi<{ results: Campaign[] }>(`/${board}/cards`)
+            : await api<{ results: Campaign[] }>(`/${simTo!.id}/similar?limit=${PAGE}`)
+          if (n !== seq.current) return
+          setResults(r.results)
+          setTotal(r.results.length)
+          setMore(false)
+          return
+        }
         const r = await api<{ results: Campaign[]; total?: number }>('/search', { query: q || undefined, filters, limit: PAGE, offset })
         if (n !== seq.current) return
         setResults((prev) => (offset ? [...prev, ...r.results] : r.results))
@@ -374,7 +499,7 @@ export function Campaigns({ initial }: { initial: string }) {
         if (n === seq.current) setLoading(false)
       }
     },
-    [q, filters],
+    [q, filters, board, simTo],
   )
 
   useEffect(() => {
@@ -389,6 +514,62 @@ export function Campaigns({ initial }: { initial: string }) {
   const closeDetail = useCallback(() => (setOpen(null), setTrail([])), [])
   const openFromGrid = useCallback((id: number) => (setTrail([]), setOpen(id)), [])
   const openSimilar = useCallback((id: number, from: Crumb) => (setTrail((t) => [...t, from]), setOpen(id)), [])
+  const loadBoards = useCallback(() => {
+    boardsApi<{ boards: CBoard[] }>('/overview')
+      .then((r) => setBoards(r.boards))
+      .catch(() => undefined)
+  }, [])
+  useEffect(loadBoards, [loadBoards])
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2600)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const addTo = async (boardId: number, c: Campaign) => {
+    try {
+      await boardsApi(`/${boardId}/items`, { add: [c.id] })
+      setToast(`Added to ${boards.find((b) => b.id === boardId)?.name ?? 'board'}`)
+      loadBoards()
+      if (board === boardId) void load(0)
+    } catch {
+      setToast('Could not add to the board')
+    }
+  }
+  const createAndAdd = async (name: string, c: Campaign) => {
+    try {
+      const { doc } = await boardsApi<{ doc: { id: number } }>('', { name })
+      await boardsApi(`/${doc.id}/items`, { add: [c.id] })
+      setToast(`Added to ${name}`)
+      loadBoards()
+    } catch {
+      setToast('Could not create the board')
+    }
+  }
+  const removeFrom = async (c: Campaign) => {
+    if (!board) return
+    await boardsApi(`/${board}/items`, { remove: [c.id] }).catch(() => undefined)
+    setResults((r) => r.filter((x) => x.id !== c.id))
+    loadBoards()
+  }
+  const deleteBoard = async (id: number) => {
+    if (!window.confirm(`Delete the board “${boards.find((b) => b.id === id)?.name}”? The campaigns stay in the library.`)) return
+    await boardsApi(`/${id}`, undefined, 'DELETE').catch(() => undefined)
+    if (board === id) setBoard(null)
+    loadBoards()
+  }
+  const moreLike = useCallback((c: Campaign) => {
+    setOpen(null)
+    setTrail([])
+    setBoard(null)
+    setSimTo(crumbOf(c))
+  }, [])
+  const openBoard = (id: number | null) => {
+    setSimTo(null)
+    setBoard(id)
+  }
+  const boardName = boards.find((b) => b.id === board)?.name ?? 'Board'
+
   const goBack = useCallback(
     (i: number) => {
       const to = trail[i]
@@ -408,6 +589,18 @@ export function Campaigns({ initial }: { initial: string }) {
             Campaigns
           </a>
         </nav>
+        <section className="lib-section">
+          <h3>Boards</h3>
+          <ul className="cmp-facet">
+            {boards.map((b) => (
+              <li key={b.id} className={board === b.id ? 'on' : ''} onClick={() => openBoard(board === b.id ? null : b.id)}>
+                <span>{b.name}</span>
+                <em>{b.count}</em>
+              </li>
+            ))}
+            {!boards.length && <li className="cmp-muted cmp-noboards">Use + on a campaign to start a board</li>}
+          </ul>
+        </section>
         {FACET_ORDER.map((k) =>
           facets[k]?.length ? (
             <section key={k} className="lib-section">
@@ -457,7 +650,24 @@ export function Campaigns({ initial }: { initial: string }) {
         </header>
         <div className="lib-status">
           {loading && <span className="lib-spin" />}
-          {q ? (
+          {board ? (
+            <span className="cmp-status-ref">
+              Board <strong>{boardName}</strong> · {results.length}
+              <button className="lib-chip" onClick={() => openBoard(null)} title="Close board">
+                ✕
+              </button>
+              <button className="lib-link" onClick={() => deleteBoard(board)}>
+                Delete board
+              </button>
+            </span>
+          ) : simTo ? (
+            <span className="cmp-status-ref">
+              Similar ideas to <Ref c={simTo} onClick={() => setOpen(simTo.id)} />
+              <button className="lib-chip" onClick={() => setSimTo(null)} title="Back to all campaigns">
+                ✕
+              </button>
+            </span>
+          ) : q ? (
             <span>
               Ideas closest to <strong>“{q}”</strong>
             </span>
@@ -493,7 +703,7 @@ export function Campaigns({ initial }: { initial: string }) {
           ) : (
             <div className="cmp-grid">
               {results.map((c) => (
-                <CampaignCard key={c.id} c={c} onOpen={openFromGrid} />
+                <CampaignCell key={c.id} c={c} onOpen={openFromGrid} onSimilar={moreLike} onBoard={setPicker} onRemove={board ? removeFrom : undefined} />
               ))}
             </div>
           )}
@@ -506,7 +716,23 @@ export function Campaigns({ initial }: { initial: string }) {
           )}
         </div>
       </main>
-      {open !== null && <Detail key={open} id={open} trail={trail} onClose={closeDetail} onOpen={openSimilar} onBack={goBack} />}
+      {open !== null && <Detail key={open} id={open} trail={trail} onClose={closeDetail} onOpen={openSimilar} onBack={goBack} onBoard={setPicker} onSimilar={moreLike} />}
+      {picker && (
+        <CampaignBoardPicker
+          boards={boards}
+          title={picker.title}
+          onPick={(id) => {
+            void addTo(id, picker)
+            setPicker(null)
+          }}
+          onCreate={(name) => {
+            void createAndAdd(name, picker)
+            setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
+      {toast && <div className="lib-toast">{toast}</div>}
     </div>
   )
 }

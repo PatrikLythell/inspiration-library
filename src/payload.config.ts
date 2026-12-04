@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { Boards } from './collections/Boards'
 import { Campaigns } from './collections/Campaigns'
+import { CampaignBoards } from './collections/CampaignBoards'
 import { Folders } from './collections/Folders'
 import { Media } from './collections/Media'
 import { References } from './collections/References'
@@ -57,7 +58,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [References, Campaigns, Boards, Media, Users, Folders, Tags],
+  collections: [References, Campaigns, CampaignBoards, Boards, Media, Users, Folders, Tags],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
@@ -119,6 +120,7 @@ export default buildConfig({
       collections: {
         references: noBuiltins,
         campaigns: noBuiltins,
+        'campaign-boards': noBuiltins,
         boards: noBuiltins,
         media: noBuiltins,
         users: noBuiltins,

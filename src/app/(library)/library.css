@@ -1167,6 +1167,7 @@ button.lib-crumb:hover {
 .lib-seeds em {
   color: var(--muted);
   font-style: normal;
+}
 /* Where you came from: mini thumb + title refs and the trail in the campaign detail */
 .cmp-ref {
   display: inline-flex;
@@ -1223,4 +1224,76 @@ button.lib-crumb:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 240px;
+}
+/* Campaigns: hover actions on the card (card design itself unchanged), detail actions, boards */
+.cmp-cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.cmp-cell > .cmp-card {
+  flex: 1;
+}
+.cmp-acts {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.cmp-cell:hover .cmp-acts,
+.cmp-acts:focus-within {
+  opacity: 1;
+}
+.cmp-acts button {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+}
+.cmp-acts button:hover {
+  background: var(--accent);
+}
+@media (hover: none) {
+  .cmp-acts {
+    opacity: 1;
+  }
+}
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cmp-actions button {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.cmp-actions button + button {
+  background: var(--panel-2);
+  color: inherit;
+}
+.cmp-status-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cmp-noboards {
+  font-size: 12px;
+  cursor: default;
+}
+.cmp-overlay ~ .lib-pick-bg {
+  z-index: 60;
+}
+.cmp-overlay ~ .lib-toast,
+.lib-toast {
+  z-index: 70;
 }
