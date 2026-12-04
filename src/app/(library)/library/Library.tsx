@@ -177,7 +177,7 @@ function SimSwitch({ mode, onChange }: { mode: SimMode; onChange: (m: SimMode) =
   )
 }
 
-type Crumb = { label: string; depth: number }
+type Crumb = { label: string; depth: number; thumb?: string | null }
 type NavState = { depth: number; crumbs: Crumb[]; img?: string | null; closeBack?: boolean }
 
 type Row = { items: { card: Card; index: number; w: number }[]; h: number }
@@ -467,9 +467,26 @@ export function Library({ initial }: { initial: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refId])
 
+  // The reference(s) a similar view starts from, shown as thumbnails so you can see where you came from.
+  const [seeds, setSeeds] = useState<Card[]>([])
+  useEffect(() => {
+    if (!similarTo?.length) return setSeeds([])
+    let live = true
+    Promise.all(
+      similarTo.slice(0, 4).map((id) =>
+        lightbox?.id === id ? Promise.resolve(lightbox) : api<Card>(`/${id}/card`).catch(() => null),
+      ),
+    ).then((cs) => live && setSeeds(cs.filter((c): c is Card => Boolean(c))))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [similarTo?.join(',')])
+
   // ---- Browser history: every view gets its own URL, so back/forward retrace the path. ----
   const replaceNext = useRef(false)
   const labelRef = useRef('Newest')
+  const thumbRef = useRef<string | null>(null)
   const view: View = useMemo(
     () => ({ q: debounced, include, exclude, colors, sim: similarTo, board, ref: refId, img: imageQuery }),
     [debounced, include, exclude, colors, similarTo, board, refId, imageQuery],
@@ -511,7 +528,7 @@ export function Library({ initial }: { initial: string }) {
     const closeBack = Boolean(view.ref) && !fromHere.get('ref') && withoutRef.toString() === fromHere.toString()
     const next: NavState = {
       depth: cur.depth + 1,
-      crumbs: [...cur.crumbs, { label: labelRef.current, depth: cur.depth }].slice(-8),
+      crumbs: [...cur.crumbs, { label: labelRef.current, depth: cur.depth, thumb: thumbRef.current }].slice(-8),
       img: view.img?.startsWith('data:') ? view.img : null,
       closeBack,
     }
@@ -713,16 +730,26 @@ export function Library({ initial }: { initial: string }) {
     const base = board
       ? `Board: ${boards.find((b) => b.id === board)?.name ?? 'Board'}`
       : similarTo
-        ? `Similar to ${similarTo.length === 1 ? `#${similarTo[0]}` : `${similarTo.length} refs`}`
+        ? similarTo.length === 1
+          ? `Like ${seeds[0]?.description ? shortDesc(seeds[0].description) : `#${similarTo[0]}`}`
+          : `Like ${similarTo.length} refs`
         : imageQuery
           ? 'By image'
           : debounced.trim()
             ? `“${debounced.trim()}”`
             : 'Newest'
     return refId ? `${lightbox?.description ? shortDesc(lightbox.description) : `#${refId}`}` : base
-  }, [board, boards, similarTo, imageQuery, debounced, refId, lightbox])
+  }, [board, boards, similarTo, imageQuery, debounced, refId, lightbox, seeds])
+  const viewThumb = refId
+    ? (lightbox?.thumb ?? lightbox?.grid ?? null)
+    : similarTo
+      ? (seeds[0]?.thumb ?? seeds[0]?.grid ?? null)
+      : imageQuery && !imageQuery.startsWith('data:')
+        ? imageQuery
+        : null
   useEffect(() => {
     labelRef.current = viewLabel
+    thumbRef.current = viewThumb
   })
 
   const filterChips = [
@@ -952,14 +979,28 @@ export function Library({ initial }: { initial: string }) {
             </button>
             {nav.crumbs.slice(-5).map((c) => (
               <button key={c.depth} className="lib-crumb" onClick={() => window.history.go(c.depth - nav.depth)}>
+                {c.thumb && <img referrerPolicy="no-referrer" className="lib-crumb-thumb" src={c.thumb} alt="" />}
                 {c.label}
               </button>
             ))}
-            <span className="lib-crumb cur">{viewLabel}</span>
+            <span className="lib-crumb cur">
+              {viewThumb && <img referrerPolicy="no-referrer" className="lib-crumb-thumb" src={viewThumb} alt="" />}
+              {viewLabel}
+            </span>
           </nav>
         )}
         <div className="lib-status">
-          <strong>{modeLabel}</strong>
+          <strong>{similarTo ? 'Similar to' : modeLabel}</strong>
+          {similarTo && seeds.length > 0 && (
+            <span className="lib-seeds">
+              {seeds.map((s) => (
+                <button key={s.id} className="lib-seed" title={`Open: ${s.description}`} onClick={() => setLightbox(s)}>
+                  <img referrerPolicy="no-referrer" src={s.thumb ?? s.grid ?? ''} alt={s.description} />
+                </button>
+              ))}
+              {similarTo.length > seeds.length && <em>+{similarTo.length - seeds.length}</em>}
+            </span>
+          )}
           {similarTo && <SimSwitch mode={simMode} onChange={setSimMode} />}
           {total !== null && <span>{total.toLocaleString()} refs</span>}
           {ms !== null && <span>{ms} ms</span>}
