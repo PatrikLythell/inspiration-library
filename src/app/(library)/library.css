@@ -1125,3 +1125,60 @@ button.lib-crumb:hover {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 }
+/* Where you came from: mini thumb + title refs and the trail in the campaign detail */
+.cmp-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 8px;
+  background: var(--line);
+  color: inherit;
+  font: inherit;
+  vertical-align: middle;
+}
+.cmp-ref:hover {
+  background: var(--muted);
+  color: var(--panel);
+}
+.cmp-ref img,
+.cmp-ref-blank {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex: none;
+  background: var(--panel);
+}
+.cmp-ref-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 56px 10px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.cmp-back {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--line);
+  color: inherit;
+  font: inherit;
+}
+.cmp-trail-sep {
+  color: var(--muted);
+}
+.cmp-trail-here {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
