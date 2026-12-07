@@ -1341,10 +1341,7 @@ button.lib-crumb:hover {
   border-radius: 3px;
 }
 
-/* Try-out: stacked campaign cards — the first images fanned as a pile. */
-.cmp-look {
-  margin-right: 4px;
-}
+/* Campaign grid: the tighter "stacked" layout (Patrik 2026-12-07), no card frame. */
 .cmp-grid.stacked {
   gap: 26px 22px;
   padding: 10px 6px 0;
@@ -1369,51 +1366,6 @@ button.lib-crumb:hover {
   padding-left: 2px;
   padding-right: 2px;
 }
-.cmp-stack {
-  position: absolute;
-  inset: 0;
-}
-.cmp-stack img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 8px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  transition: transform 0.25s ease;
-  background: var(--panel-2);
-}
-.cmp-stack img.l1 {
-  transform: translate(8px, -8px) rotate(3deg) scale(0.97);
-}
-.cmp-stack img.l2 {
-  transform: translate(15px, -14px) rotate(6deg) scale(0.94);
-}
-.cmp-card.stacked:hover .cmp-stack img.l0 {
-  transform: translate(-10px, 4px) rotate(-2deg);
-}
-.cmp-card.stacked:hover .cmp-stack img.l1 {
-  transform: translate(16px, -12px) rotate(5deg) scale(0.97);
-}
-.cmp-card.stacked:hover .cmp-stack img.l2 {
-  transform: translate(34px, -20px) rotate(10deg) scale(0.94);
-}
-.cmp-card.stacked:hover .cmp-media > img,
-.cmp-card.stacked:hover .cmp-stack img.l0 {
+.cmp-card.stacked:hover .cmp-media > img {
   outline: 2px solid var(--accent);
-}
-.cmp-count {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  z-index: 2;
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.65);
-  color: #fff;
-}
-.cmp-card.stacked .cmp-play {
-  z-index: 3;
 }
