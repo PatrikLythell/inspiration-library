@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { BoardPicker, BoardsPanel, CardActions, ItemActions, LoadMore, SectionSwitch } from '../shared'
+
 type Card = {
   id: number
   sourceKey: string
@@ -243,15 +245,12 @@ export function Library({ initial }: { initial: string }) {
   const [toast, setToast] = useState<string | null>(null)
   const [boards, setBoards] = useState<Board[]>([])
   const [board, setBoard] = useState<number | null>(start.board)
-  const [boardDrop, setBoardDrop] = useState<number | null>(null)
   const [picker, setPicker] = useState<number[] | null>(null)
-  const [newBoard, setNewBoard] = useState<string | null>(null)
   const [adding, setAdding] = useState(0)
   const [dropZone, setDropZone] = useState<'search' | 'add' | null>(null)
   const queryBlob = useRef<Blob | string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
-  const sentinel = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const reqId = useRef(0)
 
@@ -428,15 +427,6 @@ export function Library({ initial }: { initial: string }) {
   }
 
   // Infinite scroll.
-  useEffect(() => {
-    const el = sentinel.current
-    if (!el) return
-    const io = new IntersectionObserver((e) => {
-      if (e[0].isIntersecting && hasMore && !loading) void load(false)
-    }, { root: gridRef.current, rootMargin: '800px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [hasMore, loading, load])
 
   // Grid width for the justified layout.
   useEffect(() => {
@@ -714,7 +704,6 @@ export function Library({ initial }: { initial: string }) {
   const dropOnBoard = (e: React.DragEvent, boardId: number) => {
     e.preventDefault()
     e.stopPropagation()
-    setBoardDrop(null)
     setDragging(false)
     const raw = e.dataTransfer.getData(REF_MIME)
     if (raw) return void putOnBoard(boardId, JSON.parse(raw))
@@ -779,75 +768,17 @@ export function Library({ initial }: { initial: string }) {
       onDrop={(e) => onDrop(e, 'search')}
     >
       <aside className="lib-side">
-        <nav className="sec-switch" aria-label="Section">
-          <a href="/library" className="on" aria-current="page">
-            Design
-          </a>
-          <a href="/campaigns">Campaigns</a>
-        </nav>
+        <SectionSwitch on="design" />
 
-        <section className="lib-section">
-          <h3 className="lib-boardhead">
-            Boards
-            <button className="lib-link" title="New board" onClick={() => setNewBoard('')}>
-              + New
-            </button>
-          </h3>
-          <ul className="lib-boards">
-            <li className={board === null ? 'on' : ''} onClick={() => openBoard(null)}>
-              <span className="lib-bcover all">◐</span>
-              <span className="lib-bname">All references</span>
-            </li>
-            {sortBoards(boards).map(({ b, depth }) => (
-              <li
-                key={b.id}
-                className={`${board === b.id ? 'on' : ''}${boardDrop === b.id ? ' drop' : ''}`}
-                style={{ paddingLeft: 6 + depth * 14 }}
-                onClick={() => openBoard(b.id)}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setBoardDrop(b.id)
-                }}
-                onDragLeave={() => setBoardDrop((d) => (d === b.id ? null : d))}
-                onDrop={(e) => dropOnBoard(e, b.id)}
-                title="Drop references or images here"
-              >
-                <span className="lib-bcover">{b.covers?.[0] ? <img referrerPolicy="no-referrer" src={b.covers[0]} alt="" /> : null}</span>
-                <span className="lib-bname">{b.name}</span>
-                <em>{b.count}</em>
-                <button
-                  className="lib-bdel"
-                  title="Delete board"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    void deleteBoard(b.id)
-                  }}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-            {newBoard !== null && (
-              <li className="lib-bnew">
-                <input
-                  autoFocus
-                  value={newBoard}
-                  placeholder="Board name, Enter to create"
-                  onChange={(e) => setNewBoard(e.target.value)}
-                  onBlur={() => setNewBoard(null)}
-                  onKeyDown={async (e) => {
-                    if (e.key === 'Enter') {
-                      const id = await createBoard(newBoard)
-                      setNewBoard(null)
-                      if (id) openBoard(id)
-                    }
-                  }}
-                />
-              </li>
-            )}
-          </ul>
-        </section>
+        <BoardsPanel
+          boards={sortBoards(boards).map(({ b, depth }) => ({ ...b, depth }))}
+          active={board}
+          allLabel="All references"
+          onOpen={openBoard}
+          onCreate={(name) => createBoard(name)}
+          onDelete={(id) => void deleteBoard(id)}
+          onDropOn={dropOnBoard}
+        />
 
         <section className="lib-section">
           <h3>Colour</h3>
@@ -1066,28 +997,11 @@ export function Library({ initial }: { initial: string }) {
                       </span>
                       <span className="lib-credit">{card.credit}</span>
                     </figcaption>
-                    <button
-                      className="lib-more"
-                      title="More like this (S)"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        moreLikeThese([card.id])
-                      }}
-                    >
-                      ≈
-                    </button>
-                    {board && (
-                      <button
-                        className="lib-more lib-remove"
-                        title="Remove from board (Delete)"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          void removeFromBoard([card.id])
-                        }}
-                      >
-                        −
-                      </button>
-                    )}
+                    <CardActions
+                      onSimilar={() => moreLikeThese([card.id])}
+                      onBoard={() => setPicker([card.id])}
+                      onRemove={board ? () => void removeFromBoard([card.id]) : undefined}
+                    />
                   </figure>
                 )
               })}
@@ -1098,7 +1012,7 @@ export function Library({ initial }: { initial: string }) {
               {board ? 'This board is empty. Drag references onto it in the sidebar, press B, or drop images here.' : 'Nothing matches. Try fewer filters.'}
             </p>
           )}
-          <div ref={sentinel} style={{ height: 1 }} />
+          <LoadMore active={hasMore && !loading} onMore={() => void load(false)} />
         </div>
 
         {selected.size > 0 && (
@@ -1170,7 +1084,7 @@ export function Library({ initial }: { initial: string }) {
       {picker && (
         <BoardPicker
           boards={boards}
-          count={picker.length}
+          label={`Add ${picker.length === 1 ? '1 reference' : `${picker.length} references`} to a board`}
           onPick={(id) => {
             void putOnBoard(id, picker)
             setPicker(null)
@@ -1237,10 +1151,7 @@ function Lightbox({
           ×
         </button>
         <p className="lib-lb-desc">{card.description}</p>
-        <div className="lib-lb-actions">
-          <button onClick={() => onBoard(card.id)}>Add to board (B)</button>
-          <button onClick={() => onSimilar(card.id)}>More like this (S)</button>
-        </div>
+        <ItemActions onBoard={() => onBoard(card.id)} onSimilar={() => onSimilar(card.id)} />
         <div className="lib-lb-pal">
           {card.palette.map((p) => (
             <button key={p} title={`Copy ${p}`} onClick={() => onCopy(p)}>
@@ -1324,62 +1235,3 @@ function sortBoards(boards: Board[]) {
   return out
 }
 
-function BoardPicker({
-  boards,
-  count,
-  onPick,
-  onCreate,
-  onClose,
-}: {
-  boards: Board[]
-  count: number
-  onPick: (id: number) => void
-  onCreate: (name: string) => void
-  onClose: () => void
-}) {
-  const [q, setQ] = useState('')
-  const [hi, setHi] = useState(0)
-  const list = boards.filter((b) => b.name.toLowerCase().includes(q.trim().toLowerCase()))
-  const canCreate = q.trim() && !boards.some((b) => b.name.toLowerCase() === q.trim().toLowerCase())
-  return (
-    <div className="lib-pick-bg" onClick={onClose}>
-      <div className="lib-pick" onClick={(e) => e.stopPropagation()}>
-        <p>
-          Add {count === 1 ? '1 reference' : `${count} references`} to a board
-        </p>
-        <input
-          autoFocus
-          value={q}
-          placeholder="Find or create a board"
-          onChange={(e) => {
-            setQ(e.target.value)
-            setHi(0)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') setHi((h) => Math.min(h + 1, list.length - (canCreate ? 0 : 1)))
-            else if (e.key === 'ArrowUp') setHi((h) => Math.max(h - 1, 0))
-            else if (e.key === 'Escape') onClose()
-            else if (e.key === 'Enter') {
-              if (list[hi]) onPick(list[hi].id)
-              else if (canCreate) onCreate(q.trim())
-            }
-          }}
-        />
-        <ul>
-          {list.map((b, i) => (
-            <li key={b.id} className={i === hi ? 'on' : ''} onMouseEnter={() => setHi(i)} onClick={() => onPick(b.id)}>
-              <span>{b.name}</span>
-              <em>{b.count}</em>
-            </li>
-          ))}
-          {canCreate && (
-            <li className={hi === list.length ? 'on' : ''} onMouseEnter={() => setHi(list.length)} onClick={() => onCreate(q.trim())}>
-              <span>+ Create “{q.trim()}”</span>
-            </li>
-          )}
-          {!list.length && !canCreate && <li className="lib-pick-empty">Type a name to create your first board</li>}
-        </ul>
-      </div>
-    </div>
-  )
-}
