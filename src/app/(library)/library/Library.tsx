@@ -2,7 +2,20 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { BoardPicker, BoardsPanel, CardActions, ItemActions, LoadMore, SectionSwitch } from '../shared'
+import {
+  BoardPicker,
+  BoardsPanel,
+  CardActions,
+  FacetSection,
+  ItemActions,
+  LoadMore,
+  restoreScroll,
+  sameJSON,
+  saveSnapshot,
+  SectionSwitch,
+  SOURCE_LABEL,
+  takeSnapshot,
+} from '../shared'
 
 type Card = {
   id: number
@@ -253,6 +266,7 @@ export function Library({ initial }: { initial: string }) {
   const gridRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const reqId = useRef(0)
+  const restoring = useRef(false)
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(raw), 250)
@@ -314,8 +328,19 @@ export function Library({ initial }: { initial: string }) {
     [cards.length, board, similarTo, filters, parsed.words, imageQuery, colors, simMode],
   )
 
-  // New query or filters: start over.
+  // New query or filters: start over (or, after Back, put the remembered grid and scroll back).
   useEffect(() => {
+    const s = restoring.current ? takeSnapshot<Card>() : undefined
+    restoring.current = false
+    if (s) {
+      reqId.current++
+      setCards(s.items)
+      setHasMore(s.more)
+      setTotal(s.total)
+      setLoading(false)
+      restoreScroll(gridRef.current, s.scroll)
+      return
+    }
     void load(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, parsed.words, imageQuery, colors, similarTo, board, simMode])
@@ -481,6 +506,12 @@ export function Library({ initial }: { initial: string }) {
     () => ({ q: debounced, include, exclude, colors, sim: similarTo, board, ref: refId, img: imageQuery }),
     [debounced, include, exclude, colors, similarTo, board, refId, imageQuery],
   )
+  const viewNow = useRef(view)
+  viewNow.current = view
+  const listNow = useRef({ cards, hasMore, total })
+  listNow.current = { cards, hasMore, total }
+  const snap = () =>
+    saveSnapshot({ items: listNow.current.cards, more: listNow.current.hasMore, total: listNow.current.total, scroll: gridRef.current?.scrollTop ?? 0 })
   useEffect(() => {
     const qs = viewToParams(view).toString()
     const url = qs ? `/library?${qs}` : '/library'
@@ -500,7 +531,8 @@ export function Library({ initial }: { initial: string }) {
     if (!sameLevel && dive(after) === '||') {
       // Back out to a plain browsing view: start a fresh trail.
       const next: NavState = { depth: 0, crumbs: [], img: null }
-      window.history.pushState(next, '', url)
+      snap()
+    window.history.pushState(next, '', url)
       setNav(next)
       return
     }
@@ -522,6 +554,7 @@ export function Library({ initial }: { initial: string }) {
       img: view.img?.startsWith('data:') ? view.img : null,
       closeBack,
     }
+    snap()
     window.history.pushState(next, '', url)
     setNav(next)
   }, [view])
@@ -529,13 +562,15 @@ export function Library({ initial }: { initial: string }) {
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const v = paramsToView(new URLSearchParams(window.location.search), e.state?.img)
+      const list = (x: View) => [x.q.trim(), x.include, x.exclude, x.colors, x.img ?? null, x.sim ?? null, x.board ?? null]
+      if (!sameJSON(list(viewNow.current), list(v))) restoring.current = true
       setRaw(v.q)
       setDebounced(v.q)
-      setInclude(v.include)
-      setExclude(v.exclude)
-      setColors(v.colors)
+      setInclude((x) => (sameJSON(x, v.include) ? x : v.include))
+      setExclude((x) => (sameJSON(x, v.exclude) ? x : v.exclude))
+      setColors((x) => (sameJSON(x, v.colors) ? x : v.colors))
       setImageQuery(v.img)
-      setSimilarTo(v.sim)
+      setSimilarTo((x) => (sameJSON(x, v.sim) ? x : v.sim))
       setBoard(v.board)
       setRefId(v.ref)
       setSelected(new Set())
@@ -807,47 +842,27 @@ export function Library({ initial }: { initial: string }) {
           </div>
         </section>
 
-        {['source', 'mood', 'style', 'medium', 'subject', 'era_reference', 'typography_style', 'colour_character', 'composition'].map(
-          (cat) => {
-            const list = facets[cat] ?? []
-            if (!list.length) return null
-            const open = openCats[cat]
-            return (
-              <section key={cat} className="lib-section">
-                <h3 className="lib-toggle" onClick={() => setOpenCats((o) => ({ ...o, [cat]: !o[cat] }))}>
-                  <span>{open ? '▾' : '▸'}</span> {CATEGORY_LABEL[cat]}
-                </h3>
-                {open && (
-                  <ul className="lib-facets">
-                    {list.slice(0, 14).map((f) => {
-                      const on = include[cat]?.includes(f.value)
-                      const off = exclude[cat]?.includes(f.value)
-                      return (
-                        <li
-                          key={f.value}
-                          className={on ? 'on' : off ? 'off' : ''}
-                          title="Click to include, Alt-click to exclude"
-                          onClick={(e) => {
-                            if (e.altKey) {
-                              setExclude((m) => toggle(m, cat, f.value))
-                              setInclude((m) => (m[cat]?.includes(f.value) ? toggle(m, cat, f.value) : m))
-                            } else {
-                              setInclude((m) => toggle(m, cat, f.value))
-                              setExclude((m) => (m[cat]?.includes(f.value) ? toggle(m, cat, f.value) : m))
-                            }
-                          }}
-                        >
-                          <span>{f.value}</span>
-                          <em>{f.count}</em>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            )
-          },
-        )}
+        {['source', 'mood', 'style', 'medium', 'subject', 'era_reference', 'typography_style', 'colour_character', 'composition'].map((cat) => (
+          <FacetSection
+            key={cat}
+            label={CATEGORY_LABEL[cat]}
+            items={facets[cat] ?? []}
+            open={Boolean(openCats[cat])}
+            onToggleOpen={() => setOpenCats((o) => ({ ...o, [cat]: !o[cat] }))}
+            isOn={(v) => Boolean(include[cat]?.includes(v))}
+            isOff={(v) => Boolean(exclude[cat]?.includes(v))}
+            display={cat === 'source' ? (v) => SOURCE_LABEL[v] ?? v : undefined}
+            onPick={(v, ex) => {
+              if (ex) {
+                setExclude((m) => toggle(m, cat, v))
+                setInclude((m) => (m[cat]?.includes(v) ? toggle(m, cat, v) : m))
+              } else {
+                setInclude((m) => toggle(m, cat, v))
+                setExclude((m) => (m[cat]?.includes(v) ? toggle(m, cat, v) : m))
+              }
+            }}
+          />
+        ))}
         <p className="lib-hint">
           Alt-click a filter to exclude it. Drop or paste an image anywhere to search by it.
         </p>

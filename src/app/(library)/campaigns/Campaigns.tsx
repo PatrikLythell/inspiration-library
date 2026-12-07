@@ -2,7 +2,21 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
-import { BoardPicker, BoardsPanel, CardActions, ItemActions, LoadMore, SectionSwitch, useItemKeys } from '../shared'
+import {
+  BoardPicker,
+  BoardsPanel,
+  CardActions,
+  FacetSection,
+  ItemActions,
+  LoadMore,
+  restoreScroll,
+  sameJSON,
+  saveSnapshot,
+  SectionSwitch,
+  SOURCE_LABEL,
+  takeSnapshot,
+  useItemKeys,
+} from '../shared'
 
 type Idea = {
   idea: string
@@ -63,8 +77,7 @@ const FACET_LABEL: Record<FacetKey, string> = {
   countries: 'Market',
   sources: 'Source',
 }
-const FACET_ORDER: FacetKey[] = ['mechanics', 'industries', 'roles', 'channels', 'countries', 'sources']
-const SOURCE_LABEL: Record<string, string> = { adsoftheworld: 'Ads of the World', '100wattaren': '100-wattaren', upload: 'Added by team' }
+const FACET_ORDER: FacetKey[] = ['sources', 'mechanics', 'industries', 'roles', 'channels', 'countries']
 const EXAMPLES = ['a brand turns its product into a game', 'humour about a taboo topic', 'making an invisible problem visible', 'rekrytera unga medarbetare']
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
@@ -109,17 +122,27 @@ function readUrl(qs: string) {
     const v = p.getAll(k)
     if (v.length) filters[k] = v
   }
-  return { q: p.get('q') ?? '', filters, open: p.get('c') ? Number(p.get('c')) : null }
+  const sim = p.get('sim') ? Number(p.get('sim')) : null
+  return {
+    q: p.get('q') ?? '',
+    filters,
+    open: p.get('c') ? Number(p.get('c')) : null,
+    board: p.get('board') ? Number(p.get('board')) : null,
+    sim: sim ? ({ id: sim, title: `#${sim}`, image: null } as Crumb) : null,
+  }
 }
 
-function writeUrl(q: string, filters: Filters, open: number | null) {
+function urlOf(q: string, filters: Filters, open: number | null, board: number | null, sim: number | null) {
   const p = new URLSearchParams()
   if (q) p.set('q', q)
   for (const k of FACET_ORDER) for (const v of filters[k] ?? []) p.append(k, v)
+  if (board) p.set('board', String(board))
+  if (sim) p.set('sim', String(sim))
   if (open) p.set('c', String(open))
   const s = p.toString()
-  window.history.replaceState(null, '', s ? `/campaigns?${s}` : '/campaigns')
+  return s ? `/campaigns?${s}` : '/campaigns'
 }
+type NavSt = { q: string; filters: Filters; open: number | null; board: number | null; sim: Crumb | null; trail: Crumb[]; closeBack?: boolean }
 
 function Thumb({ c, big }: { c: Campaign; big?: boolean }) {
   const [broken, setBroken] = useState(false)
@@ -147,7 +170,7 @@ type CardActs = { onBoard?: (c: Campaign) => void; onSimilar?: (c: Campaign) => 
 /** The campaign card, unchanged, with small hover actions laid over the image corner. */
 function CampaignCell({ c, onOpen, onBoard, onSimilar, onRemove, onHover }: { c: Campaign; onOpen: (id: number) => void; onHover?: (c: Campaign | null) => void } & CardActs) {
   return (
-    <div className="cmp-cell" onMouseEnter={() => onHover?.(c)} onMouseLeave={() => onHover?.(null)}>
+    <div className="cmp-cell" onMouseOver={() => onHover?.(c)} onMouseLeave={() => onHover?.(null)}>
       <CampaignCard c={c} onOpen={onOpen} />
       <CardActions
         onSimilar={onSimilar ? () => onSimilar(c) : undefined}
@@ -390,8 +413,11 @@ export function Campaigns({ initial }: { initial: string }) {
   const [open, setOpen] = useState<number | null>(start.open)
   const [trail, setTrail] = useState<Crumb[]>([])
   const [boards, setBoards] = useState<CBoard[]>([])
-  const [board, setBoard] = useState<number | null>(null)
-  const [simTo, setSimTo] = useState<Crumb | null>(null)
+  const [board, setBoard] = useState<number | null>(start.board)
+  const [simTo, setSimTo] = useState<Crumb | null>(start.sim)
+  const gridEl = useRef<HTMLDivElement>(null)
+  const [closedCats, setClosedCats] = useState<Partial<Record<FacetKey, boolean>>>({})
+  const restoring = useRef(false)
   const [picker, setPicker] = useState<Campaign | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [results, setResults] = useState<Campaign[]>([])
@@ -434,14 +460,61 @@ export function Campaigns({ initial }: { initial: string }) {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on query/filter change
-    load(0)
+    const snap = restoring.current ? takeSnapshot<Campaign>() : undefined
+    restoring.current = false
+    if (snap) {
+      setResults(snap.items)
+      setMore(snap.more)
+      setTotal(snap.total)
+      restoreScroll(gridEl.current, snap.scroll)
+    } else load(0)
     api<Partial<Record<FacetKey, Facet[]>>>('/facets', { filters }).then(setFacets).catch(() => undefined)
   }, [load, filters])
 
-  useEffect(() => writeUrl(q, filters, open), [q, filters, open])
+  // History: opening a campaign, similar ideas or a board is a step Back returns from; search and filters are not.
+  const cur = useRef({ q, filters, board, simTo, results, more, total })
+  cur.current = { q, filters, board, simTo, results, more, total }
+  useEffect(() => {
+    const url = urlOf(q, filters, open, board, simTo?.id ?? null)
+    const st: NavSt = { q, filters, open, board, sim: simTo, trail }
+    const prev = (window.history.state ?? {}) as Partial<NavSt>
+    if (url === window.location.pathname + window.location.search) {
+      window.history.replaceState({ ...prev, ...st }, '', url)
+      return
+    }
+    const listSame = (prev.board ?? null) === board && (prev.sim?.id ?? null) === (simTo?.id ?? null)
+    const dive = (open !== null && open !== (prev.open ?? null)) || !listSame
+    if (!dive) {
+      window.history.replaceState(st, '', url)
+      return
+    }
+    const c = cur.current
+    saveSnapshot({ items: c.results, more: c.more, total: c.total, scroll: gridEl.current?.scrollTop ?? 0 })
+    window.history.pushState({ ...st, closeBack: open !== null && (prev.open ?? null) === null && listSame }, '', url)
+  }, [q, filters, open, board, simTo, trail])
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const s: NavSt = e.state?.filters ? e.state : { ...readUrl(window.location.search), trail: [] }
+      const c = cur.current
+      const listChanged = !sameJSON([c.q, c.filters, c.board, c.simTo?.id], [s.q, s.filters, s.board, s.sim?.id])
+      if (listChanged) restoring.current = true
+      setInput(s.q)
+      setQ(s.q)
+      setFilters((f) => (sameJSON(f, s.filters) ? f : s.filters))
+      setBoard(s.board)
+      setSimTo((x) => ((x?.id ?? null) === (s.sim?.id ?? null) ? x : s.sim))
+      setOpen(s.open)
+      setTrail(s.trail ?? [])
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   const active = FACET_ORDER.flatMap((k) => (filters[k] ?? []).map((v) => ({ k, v })))
-  const closeDetail = useCallback(() => (setOpen(null), setTrail([])), [])
+  const closeDetail = useCallback(() => {
+    if ((window.history.state as NavSt | null)?.closeBack) window.history.back()
+    else (setOpen(null), setTrail([]))
+  }, [])
   const openFromGrid = useCallback((id: number) => (setTrail([]), setOpen(id)), [])
   const openSimilar = useCallback((id: number, from: Crumb) => (setTrail((t) => [...t, from]), setOpen(id)), [])
   const loadBoards = useCallback(() => {
@@ -540,21 +613,19 @@ export function Campaigns({ initial }: { initial: string }) {
           onCreate={createBoard}
           onDelete={(id) => void deleteBoard(id)}
         />
-        {FACET_ORDER.map((k) =>
-          facets[k]?.length ? (
-            <section key={k} className="lib-section">
-              <h3>{FACET_LABEL[k]}</h3>
-              <ul className="cmp-facet">
-                {facets[k]!.slice(0, k === 'mechanics' || k === 'industries' ? 24 : 12).map((f) => (
-                  <li key={f.value} className={filters[k]?.includes(f.value) ? 'on' : ''} onClick={() => setFilters(toggle(filters, k, f.value))}>
-                    <span>{k === 'sources' ? (SOURCE_LABEL[f.value] ?? f.value) : f.value}</span>
-                    <em>{f.count}</em>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null,
-        )}
+        {FACET_ORDER.map((k) => (
+          <FacetSection
+            key={k}
+            label={FACET_LABEL[k]}
+            items={facets[k] ?? []}
+            open={!closedCats[k]}
+            onToggleOpen={() => setClosedCats((o) => ({ ...o, [k]: !o[k] }))}
+            isOn={(v) => Boolean(filters[k]?.includes(v))}
+            onPick={(v) => setFilters(toggle(filters, k, v))}
+            limit={k === 'mechanics' || k === 'industries' ? 24 : 14}
+            display={k === 'sources' ? (v) => SOURCE_LABEL[v] ?? v : undefined}
+          />
+        ))}
       </aside>
       <main className="lib-main">
         <header className="lib-top">
@@ -624,7 +695,7 @@ export function Campaigns({ initial }: { initial: string }) {
           ))}
           {error && <span className="lib-err">{error}</span>}
         </div>
-        <div className="lib-grid cmp-scroll">
+        <div className="lib-grid cmp-scroll" ref={gridEl}>
           {!loading && !results.length && !error ? (
             <div className="cmp-empty">
               <p>No campaigns match.</p>

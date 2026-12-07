@@ -254,3 +254,81 @@ export function LoadMore({ active, onMore }: { active: boolean; onMore: () => vo
   }, [active])
   return <div ref={ref} style={{ height: 1 }} />
 }
+
+// ---- Back/close keep your place: a snapshot of each grid (items + scroll) taken before diving deeper. ----
+export type Snapshot<T> = { items: T[]; more: boolean; total: number | null; scroll: number }
+const snapshots = new Map<string, Snapshot<unknown>>()
+const here = () => window.location.pathname + window.location.search
+/** Remember the grid of the current URL (call right before pushing a new history entry). */
+export function saveSnapshot<T>(s: Snapshot<T>) {
+  snapshots.set(here(), s as Snapshot<unknown>)
+  if (snapshots.size > 30) snapshots.delete(snapshots.keys().next().value as string)
+}
+/** The remembered grid for the current URL, if any (after back/forward). */
+export function takeSnapshot<T>(): Snapshot<T> | undefined {
+  return snapshots.get(here()) as Snapshot<T> | undefined
+}
+/** Scroll a grid back once the restored items have rendered. */
+export function restoreScroll(el: HTMLElement | null, top: number) {
+  requestAnimationFrame(() => requestAnimationFrame(() => el && (el.scrollTop = top)))
+}
+export const sameJSON = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/** Display names for every source, design and campaigns alike. */
+export const SOURCE_LABEL: Record<string, string> = {
+  brandarchive: 'Brand Archive',
+  visualjournal: 'Visual Journal',
+  creativeboom: 'Creative Boom',
+  bpando: 'BP&O',
+  upload: 'Added by team',
+  generated: 'Generated',
+  adsoftheworld: 'Ads of the World',
+  '100wattaren': '100-wattaren',
+}
+
+/** One collapsible filter list in the sidebar (Source, Mood, Mechanics …), the same in both sections. */
+export function FacetSection({
+  label,
+  items,
+  open,
+  onToggleOpen,
+  isOn,
+  isOff,
+  onPick,
+  limit = 14,
+  display,
+}: {
+  label: string
+  items: { value: string; count: number }[]
+  open: boolean
+  onToggleOpen: () => void
+  isOn: (v: string) => boolean
+  isOff?: (v: string) => boolean
+  onPick: (v: string, exclude: boolean) => void
+  limit?: number
+  display?: (v: string) => string
+}) {
+  if (!items.length) return null
+  return (
+    <section className="lib-section">
+      <h3 className="lib-toggle" onClick={onToggleOpen}>
+        <span>{open ? '▾' : '▸'}</span> {label}
+      </h3>
+      {open && (
+        <ul className="lib-facets">
+          {items.slice(0, limit).map((f) => (
+            <li
+              key={f.value}
+              className={isOn(f.value) ? 'on' : isOff?.(f.value) ? 'off' : ''}
+              title={isOff ? 'Click to include, Alt-click to exclude' : undefined}
+              onClick={(e) => onPick(f.value, Boolean(isOff) && e.altKey)}
+            >
+              <span>{display ? display(f.value) : f.value}</span>
+              <em>{f.count}</em>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
