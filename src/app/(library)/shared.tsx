@@ -332,3 +332,14 @@ export function FacetSection({
     </section>
   )
 }
+
+// History writes keep Next.js's own keys (__NA, tree) on the entry: without them Next reloads the page on Back,
+// which threw away the grid and scroll. (Our first write can run before Next patches history.pushState.)
+const nextKeys = () => {
+  const s = (window.history.state ?? {}) as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  for (const k of ['__NA', '__PRIVATE_NEXTJS_INTERNALS_TREE']) if (k in s) out[k] = s[k]
+  return out
+}
+export const historyPush = (state: object, url: string) => window.history.pushState({ ...nextKeys(), ...state }, '', url)
+export const historyReplace = (state: object, url: string) => window.history.replaceState({ ...nextKeys(), ...state }, '', url)

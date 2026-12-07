@@ -12,6 +12,8 @@ import {
   restoreScroll,
   sameJSON,
   saveSnapshot,
+  historyPush,
+  historyReplace,
   SectionSwitch,
   SOURCE_LABEL,
   takeSnapshot,
@@ -479,18 +481,18 @@ export function Campaigns({ initial }: { initial: string }) {
     const st: NavSt = { q, filters, open, board, sim: simTo, trail }
     const prev = (window.history.state ?? {}) as Partial<NavSt>
     if (url === window.location.pathname + window.location.search) {
-      window.history.replaceState({ ...prev, ...st }, '', url)
+      historyReplace({ ...prev, ...st }, url)
       return
     }
     const listSame = (prev.board ?? null) === board && (prev.sim?.id ?? null) === (simTo?.id ?? null)
     const dive = (open !== null && open !== (prev.open ?? null)) || !listSame
     if (!dive) {
-      window.history.replaceState(st, '', url)
+      historyReplace(st, url)
       return
     }
     const c = cur.current
     saveSnapshot({ items: c.results, more: c.more, total: c.total, scroll: gridEl.current?.scrollTop ?? 0 })
-    window.history.pushState({ ...st, closeBack: open !== null && (prev.open ?? null) === null && listSame }, '', url)
+    historyPush({ ...st, closeBack: open !== null && (prev.open ?? null) === null && listSame }, url)
   }, [q, filters, open, board, simTo, trail])
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {

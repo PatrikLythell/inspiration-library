@@ -12,6 +12,8 @@ import {
   restoreScroll,
   sameJSON,
   saveSnapshot,
+  historyPush,
+  historyReplace,
   SectionSwitch,
   SOURCE_LABEL,
   takeSnapshot,
@@ -518,7 +520,7 @@ export function Library({ initial }: { initial: string }) {
     const here = window.location.pathname + window.location.search
     const cur: NavState = window.history.state?.depth !== undefined ? window.history.state : { depth: 0, crumbs: [] }
     if (url === here) {
-      if (window.history.state?.depth === undefined) window.history.replaceState({ ...cur, img: view.img }, '', url)
+      if (window.history.state?.depth === undefined) historyReplace({ ...cur, img: view.img }, url)
       setNav(cur)
       return
     }
@@ -532,14 +534,14 @@ export function Library({ initial }: { initial: string }) {
       // Back out to a plain browsing view: start a fresh trail.
       const next: NavState = { depth: 0, crumbs: [], img: null }
       snap()
-    window.history.pushState(next, '', url)
+    historyPush(next, url)
       setNav(next)
       return
     }
     if (replaceNext.current || sameLevel) {
       replaceNext.current = false
       const next = { ...cur, img: view.img?.startsWith('data:') ? view.img : null }
-      window.history.replaceState(next, '', url)
+      historyReplace(next, url)
       setNav(next)
       return
     }
@@ -555,7 +557,7 @@ export function Library({ initial }: { initial: string }) {
       closeBack,
     }
     snap()
-    window.history.pushState(next, '', url)
+    historyPush(next, url)
     setNav(next)
   }, [view])
 
