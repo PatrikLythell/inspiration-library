@@ -1355,10 +1355,7 @@ button.lib-crumb:hover {
   border: 0;
 }
 .cmp-card.stacked .cmp-media {
-  background: transparent;
-}
-.cmp-card.stacked .cmp-media > img,
-.cmp-card.stacked .cmp-noimg {
+  overflow: hidden;
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
@@ -1366,6 +1363,6 @@ button.lib-crumb:hover {
   padding-left: 2px;
   padding-right: 2px;
 }
-.cmp-card.stacked:hover .cmp-media > img {
+.cmp-card.stacked:hover .cmp-media {
   outline: 2px solid var(--accent);
 }
