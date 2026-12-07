@@ -170,10 +170,10 @@ function Ref({ c, onClick, title }: { c: Crumb; onClick: () => void; title?: str
 type CardActs = { onBoard?: (c: Campaign) => void; onSimilar?: (c: Campaign) => void; onRemove?: (c: Campaign) => void }
 
 /** The campaign card, unchanged, with small hover actions laid over the image corner. */
-function CampaignCell({ c, onOpen, onBoard, onSimilar, onRemove, onHover }: { c: Campaign; onOpen: (id: number) => void; onHover?: (c: Campaign | null) => void } & CardActs) {
+function CampaignCell({ c, onOpen, onBoard, onSimilar, onRemove, onHover, stacked }: { c: Campaign; onOpen: (id: number) => void; onHover?: (c: Campaign | null) => void; stacked?: boolean } & CardActs) {
   return (
     <div className="cmp-cell" onMouseOver={() => onHover?.(c)} onMouseLeave={() => onHover?.(null)}>
-      <CampaignCard c={c} onOpen={onOpen} />
+      <CampaignCard c={c} onOpen={onOpen} stacked={stacked} />
       <CardActions
         onSimilar={onSimilar ? () => onSimilar(c) : undefined}
         onBoard={onBoard ? () => onBoard(c) : undefined}
@@ -183,11 +183,27 @@ function CampaignCell({ c, onOpen, onBoard, onSimilar, onRemove, onHover }: { c:
   )
 }
 
-function CampaignCard({ c, onOpen }: { c: Campaign; onOpen: (id: number) => void }) {
+/** Stacked look: the campaign's first images as a fanned pile; spreads out on hover. */
+function Stack({ c }: { c: Campaign }) {
+  const imgs = [...new Set([c.image, ...c.images].filter(Boolean) as string[])].slice(0, 3)
+  if (imgs.length < 2) return <Thumb c={c} />
   return (
-    <button className="cmp-card" onClick={() => onOpen(c.id)}>
+    <div className={`cmp-stack n${imgs.length}`}>
+      {imgs
+        .map((u, i) => (
+          <img key={u} className={`l${i}`} src={u} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = 'none')} />
+        ))
+        .reverse()}
+      <span className="cmp-count">{c.images.length} images</span>
+    </div>
+  )
+}
+
+function CampaignCard({ c, onOpen, stacked }: { c: Campaign; onOpen: (id: number) => void; stacked?: boolean }) {
+  return (
+    <button className={`cmp-card${stacked ? ' stacked' : ''}`} onClick={() => onOpen(c.id)}>
       <div className="cmp-media">
-        <Thumb c={c} />
+        {stacked ? <Stack c={c} /> : <Thumb c={c} />}
         {c.videos.length > 0 && <span className="cmp-play" aria-label="Has case film">▶</span>}
       </div>
       <div className="cmp-body">
@@ -418,6 +434,20 @@ export function Campaigns({ initial }: { initial: string }) {
   const [board, setBoard] = useState<number | null>(start.board)
   const [simTo, setSimTo] = useState<Crumb | null>(start.sim)
   const gridEl = useRef<HTMLDivElement>(null)
+  // Try-out: stacked cards (Patrik 2026-12-07). Remembered per browser; ?look=stack forces it.
+  const [stacked, setStacked] = useState(false)
+  useEffect(() => {
+    try {
+      const forced = new URLSearchParams(window.location.search).get('look')
+      setStacked(forced ? forced === 'stack' : localStorage.getItem('cmp-look') === 'stack')
+    } catch {}
+  }, [])
+  const setLook = (v: boolean) => {
+    setStacked(v)
+    try {
+      localStorage.setItem('cmp-look', v ? 'stack' : 'cards')
+    } catch {}
+  }
   const [closedCats, setClosedCats] = useState<Partial<Record<FacetKey, boolean>>>({})
   const restoring = useRef(false)
   const [picker, setPicker] = useState<Campaign | null>(null)
@@ -661,6 +691,14 @@ export function Campaigns({ initial }: { initial: string }) {
           </form>
         </header>
         <div className="lib-status">
+          <span className="lib-simswitch cmp-look" title="Card look (try-out)">
+            <button className={!stacked ? 'on' : ''} onClick={() => setLook(false)}>
+              Cards
+            </button>
+            <button className={stacked ? 'on' : ''} onClick={() => setLook(true)}>
+              Stacked
+            </button>
+          </span>
           {loading && <span className="lib-spin" />}
           {board ? (
             <span className="cmp-status-ref">
@@ -713,9 +751,9 @@ export function Campaigns({ initial }: { initial: string }) {
               )}
             </div>
           ) : (
-            <div className="cmp-grid">
+            <div className={`cmp-grid${stacked ? ' stacked' : ''}`}>
               {results.map((c) => (
-                <CampaignCell key={c.id} c={c} onOpen={openFromGrid} onSimilar={moreLike} onBoard={setPicker} onRemove={board ? removeFrom : undefined} onHover={(x) => (hover.current = x)} />
+                <CampaignCell key={c.id} c={c} onOpen={openFromGrid} onSimilar={moreLike} onBoard={setPicker} onRemove={board ? removeFrom : undefined} onHover={(x) => (hover.current = x)} stacked={stacked} />
               ))}
             </div>
           )}
