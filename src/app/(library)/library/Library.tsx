@@ -671,10 +671,11 @@ export function Library({ initial }: { initial: string }) {
         if (lightbox) closeLightbox()
         else setLightbox(cards[focus])
       } else if (e.key === 's' || e.key === 'S') {
-        moreLikeThese(selected.size ? [...selected] : [cards[focus].id])
+        // With an image open, S/B act on that image (it may be one opened from its similar panel).
+        moreLikeThese(lightbox ? [lightbox.id] : selected.size ? [...selected] : [cards[focus].id])
       } else if (e.key === 'b' || e.key === 'B') {
         e.preventDefault()
-        setPicker(selected.size ? [...selected] : [cards[focus].id])
+        setPicker(lightbox ? [lightbox.id] : selected.size ? [...selected] : [cards[focus].id])
       } else if ((e.key === 'Backspace' || e.key === 'Delete') && board) {
         void removeFromBoard(selected.size ? [...selected] : [cards[focus].id])
       } else if (e.key === 'x' || e.key === 'X') {
