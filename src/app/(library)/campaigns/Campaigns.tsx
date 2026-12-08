@@ -19,6 +19,7 @@ import {
   SOURCE_LABEL,
   takeSnapshot,
   useItemKeys,
+  GridSkeleton,
 } from '../shared'
 
 type Idea = {
@@ -156,7 +157,7 @@ function Thumb({ c, big }: { c: Campaign; big?: boolean }) {
         <span>{c.brand || c.title}</span>
       </div>
     )
-  return <img src={c.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+  return <img src={c.image} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add('in')} onError={() => setBroken(true)} />
 }
 
 function Ref({ c, onClick, title }: { c: Crumb; onClick: () => void; title?: string }) {
@@ -445,6 +446,10 @@ export function Campaigns({ initial }: { initial: string }) {
       const n = ++seq.current
       setLoading(true)
       setError(null)
+      if (!offset) {
+        setResults([])
+        gridEl.current?.scrollTo({ top: 0 })
+      }
       try {
         if (board || simTo) {
           const r = board
@@ -708,7 +713,9 @@ export function Campaigns({ initial }: { initial: string }) {
           {error && <span className="lib-err">{error}</span>}
         </div>
         <div className="lib-grid cmp-scroll" ref={gridEl}>
-          {!loading && !results.length && !error ? (
+          {loading && !results.length ? (
+            <GridSkeleton kind="campaign" />
+          ) : !loading && !results.length && !error ? (
             <div className="cmp-empty">
               <p>No campaigns match.</p>
               {!q && (

@@ -358,3 +358,36 @@ export function browseSeed(): number {
     return 1 + Math.floor(Math.random() * 1e9)
   }
 }
+
+/** Placeholder grid shown while a new result set loads (old results are cleared first). */
+export function GridSkeleton({ kind }: { kind: 'design' | 'campaign' }) {
+  if (kind === 'campaign')
+    return (
+      <div className="cmp-grid stacked" aria-busy="true" aria-label="Loading">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="skel-cmp">
+            <div className="skel skel-media" />
+            <div className="skel skel-line" style={{ width: '70%' }} />
+            <div className="skel skel-line short" style={{ width: '45%' }} />
+          </div>
+        ))}
+      </div>
+    )
+  const rows = [
+    [1.5, 0.8, 1.3, 1, 1.2],
+    [1, 1.4, 0.75, 1.6],
+    [1.2, 1, 1.5, 0.8, 1.1],
+    [0.9, 1.6, 1, 1.3],
+  ]
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      {rows.map((r, i) => (
+        <div key={i} className="lib-row" style={{ height: 220 }}>
+          {r.map((f, j) => (
+            <div key={j} className="skel" style={{ flex: f, height: '100%' }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}

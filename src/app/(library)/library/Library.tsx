@@ -18,6 +18,7 @@ import {
   SectionSwitch,
   SOURCE_LABEL,
   takeSnapshot,
+  GridSkeleton,
 } from '../shared'
 
 type Card = {
@@ -295,6 +296,11 @@ export function Library({ initial }: { initial: string }) {
     async (reset: boolean) => {
       const id = ++reqId.current
       setLoading(true)
+      if (reset) {
+        setCards([])
+        setTotal(null)
+        gridRef.current?.scrollTo({ top: 0 })
+      }
       try {
         const offset = reset ? 0 : cards.length
         const t0 = performance.now()
@@ -1008,7 +1014,7 @@ export function Library({ initial }: { initial: string }) {
                       } else openCard(index)
                     }}
                   >
-                    <img referrerPolicy="no-referrer" src={src} alt={card.description} loading="lazy" decoding="async" />
+                    <img referrerPolicy="no-referrer" src={src} alt={card.description} loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add('in')} />
                     <figcaption>
                       <span className="lib-pal">
                         {card.palette.slice(0, 5).map((p, i) => (
@@ -1027,6 +1033,7 @@ export function Library({ initial }: { initial: string }) {
               })}
             </div>
           ))}
+          {loading && cards.length === 0 && <GridSkeleton kind="design" />}
           {!loading && cards.length === 0 && (
             <p className="lib-empty">
               {board ? 'This board is empty. Drag references onto it in the sidebar, press B, or drop images here.' : 'Nothing matches. Try fewer filters.'}
