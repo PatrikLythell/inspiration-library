@@ -49,6 +49,7 @@ type Campaign = {
   videos: string[]
   idea: Idea
   sourceUrl: string | null
+  alsoAt?: { source: string; sourceKey: string; url: string | null; awards: string[] }[]
   description?: string
   credits?: string
 }
@@ -380,6 +381,14 @@ function Detail({
                   <a className="lib-link" href={c.sourceUrl} target="_blank" rel="noreferrer">
                     Open on {SOURCE_LABEL[c.source] ?? 'source'} ↗
                   </a>
+                )}
+                {(c.alsoAt ?? []).map((a) =>
+                  a.url ? (
+                    <a key={a.sourceKey} className="lib-link" href={a.url} target="_blank" rel="noreferrer">
+                      Also on {SOURCE_LABEL[a.source] ?? a.source}
+                      {a.awards?.length ? ` (${a.awards.join(', ')})` : ''} ↗
+                    </a>
+                  ) : null,
                 )}
               </aside>
             </div>

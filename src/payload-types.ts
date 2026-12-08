@@ -586,6 +586,18 @@ export interface Campaign {
     | null;
   credits?: string | null;
   sourceUrl?: string | null;
+  /**
+   * {source, sourceKey, url, awards}[]: the same campaign on other sources, merged into this one (status "duplicate" on those rows)
+   */
+  alsoAt?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   createdBy?: {
     relationTo: 'users';
     value: number | User;
@@ -848,6 +860,7 @@ export interface CampaignsSelect<T extends boolean = true> {
   videos?: T;
   credits?: T;
   sourceUrl?: T;
+  alsoAt?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
