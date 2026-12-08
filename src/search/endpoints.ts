@@ -1,3 +1,4 @@
+import { isAdminUser } from '../access'
 import { timingSafeEqual } from 'node:crypto'
 import type { Endpoint, PayloadRequest } from 'payload'
 
@@ -22,7 +23,8 @@ const guard = (req: PayloadRequest) =>
  * Lets a scrape pipeline import without a user password. Off unless IMPORT_TOKEN (32+ chars) is set.
  */
 const importGuard = (req: PayloadRequest) => {
-  if (req.user) return null
+  if (isAdminUser(req.user as any)) return null
+  if (req.user) return Response.json({ error: 'Admins only' }, { status: 403 })
   const want = process.env.IMPORT_TOKEN ?? ''
   const got = req.headers.get('x-import-token') ?? ''
   if (want.length >= 32 && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want))) return null
@@ -84,7 +86,7 @@ export const syncTagsEndpoint: Endpoint = {
   path: '/sync-tags',
   method: 'post',
   handler: async (req) => {
-    const denied = guard(req)
+    const denied = isAdminUser(req.user as any) ? null : Response.json({ error: 'Admins only' }, { status: 403 })
     if (denied) return denied
     const b = await body(req)
     const limit = Math.min(Number(b.limit ?? 50), 200)

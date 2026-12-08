@@ -1,3 +1,4 @@
+import { adminOnly } from '../access'
 import type { CollectionConfig } from 'payload'
 
 import {
@@ -28,6 +29,9 @@ export const References: CollectionConfig = {
   },
   access: {
     read: ({ req }) => Boolean(req.user),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   endpoints: [keysEndpoint, addEndpoint, importEndpoint, syncTagsEndpoint, searchEndpoint, facetsEndpoint, similarSetEndpoint, similarEndpoint, cardEndpoint],
   fields: [

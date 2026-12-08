@@ -407,6 +407,7 @@ export interface Folder {
  */
 export interface User {
   id: number;
+  role: 'admin' | 'member';
   createdBy?: {
     relationTo: 'users';
     value: number | User;
@@ -979,6 +980,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

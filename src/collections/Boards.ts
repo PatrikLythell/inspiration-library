@@ -1,3 +1,4 @@
+import { ownerOrAdmin } from '../access'
 import type { CollectionConfig, Endpoint } from 'payload'
 
 import { hydrate } from '../search/lib'
@@ -80,7 +81,7 @@ export const Boards: CollectionConfig = {
   slug: 'boards',
   versions: false,
   admin: { useAsTitle: 'name', defaultColumns: ['name', 'parent', 'owner', 'updatedAt'] },
-  access: { read: signedIn, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: signedIn, create: signedIn, update: signedIn, delete: ownerOrAdmin },
   endpoints: [overviewEndpoint, itemsEndpoint, cardsEndpoint],
   hooks: {
     beforeChange: [

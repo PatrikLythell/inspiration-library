@@ -344,3 +344,17 @@ const nextKeys = () => {
 }
 export const historyPush = (state: object, url: string) => window.history.pushState({ ...nextKeys(), ...state }, '', url)
 export const historyReplace = (state: object, url: string) => window.history.replaceState({ ...nextKeys(), ...state }, '', url)
+
+/** Seed for the default random order: one per browser tab, so paging, Back and reload keep the same shuffle. */
+export function browseSeed(): number {
+  try {
+    const k = 'lib-seed'
+    const v = Number(sessionStorage.getItem(k))
+    if (v > 0) return v
+    const s = 1 + Math.floor(Math.random() * 1e9)
+    sessionStorage.setItem(k, String(s))
+    return s
+  } catch {
+    return 1 + Math.floor(Math.random() * 1e9)
+  }
+}

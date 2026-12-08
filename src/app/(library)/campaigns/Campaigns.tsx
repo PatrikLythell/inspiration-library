@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   BoardPicker,
+  browseSeed,
   BoardsPanel,
   CardActions,
   FacetSection,
@@ -446,7 +447,7 @@ export function Campaigns({ initial }: { initial: string }) {
           setMore(false)
           return
         }
-        const r = await api<{ results: Campaign[]; total?: number }>('/search', { query: q || undefined, filters, limit: PAGE, offset })
+        const r = await api<{ results: Campaign[]; total?: number }>('/search', { query: q || undefined, filters, limit: PAGE, offset, seed: browseSeed() })
         if (n !== seq.current) return
         setResults((prev) => (offset ? [...prev, ...r.results] : r.results))
         setTotal(r.total ?? null)
