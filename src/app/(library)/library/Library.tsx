@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   BoardPicker,
+  browseSeed,
   BoardsPanel,
   CardActions,
   FacetSection,
@@ -310,6 +311,7 @@ export function Library({ initial }: { initial: string }) {
             filters,
             limit: PAGE,
             offset,
+            seed: browseSeed(),
           })
         }
         if (id !== reqId.current) return
@@ -502,7 +504,7 @@ export function Library({ initial }: { initial: string }) {
 
   // ---- Browser history: every view gets its own URL, so back/forward retrace the path. ----
   const replaceNext = useRef(false)
-  const labelRef = useRef('Newest')
+  const labelRef = useRef('Random')
   const thumbRef = useRef<string | null>(null)
   const view: View = useMemo(
     () => ({ q: debounced, include, exclude, colors, sim: similarTo, board, ref: refId, img: imageQuery }),
@@ -764,7 +766,7 @@ export function Library({ initial }: { initial: string }) {
           ? 'By image'
           : debounced.trim()
             ? `“${debounced.trim()}”`
-            : 'Newest'
+            : 'Random'
     return refId ? `${lightbox?.description ? shortDesc(lightbox.description) : `#${refId}`}` : base
   }, [board, boards, similarTo, imageQuery, debounced, refId, lightbox, seeds])
   const viewThumb = refId
@@ -791,7 +793,7 @@ export function Library({ initial }: { initial: string }) {
       ? 'Searching by image'
       : parsed.words
         ? `“${parsed.words}”`
-        : 'Newest'
+        : 'Random'
 
   return (
     <div

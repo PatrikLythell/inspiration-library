@@ -1,3 +1,4 @@
+import { isAdminUser } from '../access'
 import { timingSafeEqual } from 'node:crypto'
 import type { Endpoint, PayloadRequest } from 'payload'
 
@@ -23,7 +24,8 @@ const guard = (req: PayloadRequest) => (req.user ? null : Response.json({ error:
 
 /** Same rule as the reference importer: a signed-in user, or x-import-token matching IMPORT_TOKEN (32+ chars). */
 const importGuard = (req: PayloadRequest) => {
-  if (req.user) return null
+  if (isAdminUser(req.user as any)) return null
+  if (req.user) return Response.json({ error: 'Admins only' }, { status: 403 })
   const want = process.env.IMPORT_TOKEN ?? ''
   const got = req.headers.get('x-import-token') ?? ''
   if (want.length >= 32 && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want))) return null

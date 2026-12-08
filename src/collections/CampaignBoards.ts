@@ -1,3 +1,4 @@
+import { ownerOrAdmin } from '../access'
 import type { CollectionConfig, Endpoint } from 'payload'
 
 import { hydrateCampaigns } from '../campaigns/service'
@@ -63,7 +64,7 @@ export const CampaignBoards: CollectionConfig = {
   slug: 'campaign-boards',
   versions: false,
   admin: { useAsTitle: 'name', defaultColumns: ['name', 'owner', 'updatedAt'] },
-  access: { read: signedIn, create: signedIn, update: signedIn, delete: signedIn },
+  access: { read: signedIn, create: signedIn, update: signedIn, delete: ownerOrAdmin },
   endpoints: [overviewEndpoint, itemsEndpoint, cardsEndpoint],
   hooks: {
     beforeChange: [

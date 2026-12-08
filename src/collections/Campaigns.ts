@@ -1,3 +1,4 @@
+import { adminOnly } from '../access'
 import type { CollectionConfig } from 'payload'
 
 import {
@@ -27,6 +28,9 @@ export const Campaigns: CollectionConfig = {
   },
   access: {
     read: ({ req }) => Boolean(req.user),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   endpoints: [
     campaignKeysEndpoint,

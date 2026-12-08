@@ -1,3 +1,4 @@
+import { adminOnly } from '../access'
 import type { CollectionConfig } from 'payload'
 
 import { createFolderField, createTagField } from 'payload'
@@ -8,6 +9,9 @@ export const Media: CollectionConfig = {
   versions: false,
   access: {
     read: ({ req }) => Boolean(req.user) || process.env.PUBLIC_MEDIA === 'true',
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   fields: [
     {

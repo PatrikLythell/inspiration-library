@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { embed, toLiteral } from '../search/lib'
+import { shuffleOrder } from '../search/service'
 
 /**
  * Campaign capability: idea search, similar ideas, facets. Every surface (the /campaigns
@@ -169,7 +170,7 @@ export function campaignCard(d: any, full = false) {
 /** Idea search in words (any language), or browse newest first with filters when there is no query. */
 export async function searchCampaigns(
   payload: Payload,
-  args: { query?: string; filters?: CampaignFilters; limit?: number; offset?: number },
+  args: { query?: string; filters?: CampaignFilters; limit?: number; offset?: number; seed?: number },
 ) {
   const t0 = performance.now()
   const limit = Math.min(args.limit ?? 48, 200)
@@ -180,7 +181,7 @@ export async function searchCampaigns(
     const where = campaignWhere(f, params)
     const [{ rows }, { rows: count }] = await Promise.all([
       pool(payload).query(
-        `SELECT c.id FROM campaigns c WHERE ${where} ORDER BY c.year DESC NULLS LAST, c.id DESC LIMIT ${limit} OFFSET ${offset}`,
+        `SELECT c.id FROM campaigns c WHERE ${where} ORDER BY ${shuffleOrder('c.id', args.seed) ?? 'c.year DESC NULLS LAST, c.id DESC'} LIMIT ${limit} OFFSET ${offset}`,
         params,
       ),
       pool(payload).query(`SELECT count(*)::int AS n FROM campaigns c WHERE ${where}`, params),

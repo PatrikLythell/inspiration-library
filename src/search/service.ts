@@ -3,22 +3,29 @@ import type { Payload } from 'payload'
 import { embed, type Filters, hydrate, nearest, vectorOf, whereClause } from './lib'
 import { type Candidate, type Weights, SIMILAR_MODES, hexToLab, paletteSimilarity, similarMode, styleBlend } from './rank'
 
+/** A stable pseudo-random order for a seed: cheap integer hash of the id, so paging keeps the same shuffle. */
+export function shuffleOrder(col: string, seed: unknown): string | null {
+  const s = Math.floor(Number(seed))
+  if (!Number.isFinite(s) || s <= 0) return null
+  return `((${col}::bigint * 2654435761 + ${s % 1000000007}) % 4294967291), ${col}`
+}
+
 /** Generic reference capability. Every surface (library UI, MCP tools, REST) calls these. */
 
 export async function searchReferences(
   payload: Payload,
-  args: { query?: string; imageUrl?: string; filters?: Filters; limit?: number; offset?: number },
+  args: { query?: string; imageUrl?: string; filters?: Filters; limit?: number; offset?: number; seed?: number },
 ) {
   const t0 = performance.now()
   const limit = Math.min(args.limit ?? 48, 200)
   if (!args.query && !args.imageUrl) {
-    // Browse mode: newest first with filters, no vector needed.
+    // Browse mode: newest first, or a stable shuffle when a seed is given (same seed = same order across pages).
     const params: unknown[] = []
     const where = whereClause(args.filters ?? {}, params)
     const pool = (payload.db as any).pool
     const [{ rows }, { rows: count }] = await Promise.all([
       pool.query(
-        `SELECT r.id FROM "references" r WHERE ${where} ORDER BY r.id DESC LIMIT ${limit} OFFSET ${Math.max(0, Number(args.offset ?? 0))}`,
+        `SELECT r.id FROM "references" r WHERE ${where} ORDER BY ${shuffleOrder('r.id', args.seed) ?? 'r.id DESC'} LIMIT ${limit} OFFSET ${Math.max(0, Number(args.offset ?? 0))}`,
         params,
       ),
       pool.query(`SELECT count(*)::int AS n FROM "references" r WHERE ${where}`, params),
