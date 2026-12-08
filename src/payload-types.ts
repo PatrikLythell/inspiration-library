@@ -478,7 +478,7 @@ export interface Tag {
 export interface Campaign {
   id: number;
   sourceKey: string;
-  source: 'adsoftheworld' | '100wattaren' | 'upload';
+  source: 'adsoftheworld' | '100wattaren' | 'guldagget' | 'upload';
   status?: ('active' | 'hidden' | 'duplicate' | 'dead-link') | null;
   title: string;
   brand?: string | null;

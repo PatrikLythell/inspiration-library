@@ -4,6 +4,7 @@ import * as migration_20261124_085816_lean_storage from './20261124_085816_lean_
 import * as migration_20261203_100000_bpando_source from './20261203_100000_bpando_source';
 import * as migration_20261203_125241_campaigns from './20261203_125241_campaigns';
 import * as migration_20261204_135001_campaign_boards from './20261204_135001_campaign_boards';
+import * as migration_20261208_083757_campaigns_guldagget_source from './20261208_083757_campaigns_guldagget_source';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261204_135001_campaign_boards.up,
     down: migration_20261204_135001_campaign_boards.down,
-    name: '20261204_135001_campaign_boards'
+    name: '20261204_135001_campaign_boards',
+  },
+  {
+    up: migration_20261208_083757_campaigns_guldagget_source.up,
+    down: migration_20261208_083757_campaigns_guldagget_source.down,
+    name: '20261208_083757_campaigns_guldagget_source'
   },
 ];

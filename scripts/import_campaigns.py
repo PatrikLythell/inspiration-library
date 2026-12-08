@@ -50,7 +50,8 @@ def award_from_collection(col):
 
 def to_campaign(raw, card):
     slug = raw["slug"]
-    source = "100wattaren" if raw.get("source") == "100wattaren" or slug.startswith("100w-") else "adsoftheworld"
+    source = raw.get("source") if raw.get("source") in ("100wattaren", "guldagget") else (
+        "100wattaren" if slug.startswith("100w-") else "adsoftheworld")
     year = raw.get("year")
     if not year:
         m = re.search(r"published in .*?(\d{4})", raw.get("summary_line") or "")
@@ -71,7 +72,7 @@ def to_campaign(raw, card):
         "year": year,
         "country": ", ".join(as_list(raw.get("country"))),
         "region": ", ".join(as_list(raw.get("region"))),
-        "industries": as_list(raw.get("industries")),
+        "industries": as_list(raw.get("industries")) or as_list(card.get("industry")),
         "channels": as_list(raw.get("medium_types")),
         "awards": awards,
         "category": raw.get("category") or "",
@@ -96,14 +97,14 @@ def to_campaign(raw, card):
 cache_path = os.path.join(D, "emb_cache.json")
 cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
 done = set()
-for src in ("adsoftheworld", "100wattaren"):
+for src in ("adsoftheworld", "100wattaren", "guldagget"):
     try:
         done |= set(call(f"/api/campaigns/keys?source={src}")["keys"])
     except Exception as e:
         print("keys failed", src, e)
 
 jobs = []
-RAW = os.path.join(D, "raw2") if os.path.isdir(os.path.join(D, "raw2")) else os.path.join(D, "raw")
+RAW = os.environ.get("RAW") or os.path.join(D, "raw2") if os.path.isdir(os.path.join(D, "raw2")) else os.path.join(D, "raw")
 for fn in sorted(os.listdir(RAW)):
     cp = os.path.join(D, "cards", fn)
     if not fn.endswith(".json") or not os.path.exists(cp):

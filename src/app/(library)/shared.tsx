@@ -284,6 +284,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   generated: 'Generated',
   adsoftheworld: 'Ads of the World',
   '100wattaren': '100-wattaren',
+  guldagget: 'Guldägget',
 }
 
 /** One collapsible filter list in the sidebar (Source, Mood, Mechanics …), the same in both sections. */
