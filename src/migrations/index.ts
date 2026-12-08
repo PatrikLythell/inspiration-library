@@ -6,6 +6,7 @@ import * as migration_20261203_125241_campaigns from './20261203_125241_campaign
 import * as migration_20261204_135001_campaign_boards from './20261204_135001_campaign_boards';
 import * as migration_20261208_083757_campaigns_guldagget_source from './20261208_083757_campaigns_guldagget_source';
 import * as migration_20261208_124457_user_roles from './20261208_124457_user_roles';
+import * as migration_20261208_131500_campaigns_also_at from './20261208_131500_campaigns_also_at';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261208_124457_user_roles.up,
     down: migration_20261208_124457_user_roles.down,
     name: '20261208_124457_user_roles'
+  },
+  {
+    up: migration_20261208_131500_campaigns_also_at.up,
+    down: migration_20261208_131500_campaigns_also_at.down,
+    name: '20261208_131500_campaigns_also_at'
   },
 ];

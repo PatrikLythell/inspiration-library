@@ -6,6 +6,7 @@ import {
   campaignFacetsEndpoint,
   campaignImportEndpoint,
   campaignKeysEndpoint,
+  campaignMergeEndpoint,
   campaignSearchEndpoint,
   campaignSimilarEndpoint,
 } from '../campaigns/endpoints'
@@ -35,6 +36,7 @@ export const Campaigns: CollectionConfig = {
   endpoints: [
     campaignKeysEndpoint,
     campaignImportEndpoint,
+    campaignMergeEndpoint,
     campaignSearchEndpoint,
     campaignFacetsEndpoint,
     campaignSimilarEndpoint,
@@ -86,5 +88,10 @@ export const Campaigns: CollectionConfig = {
     { name: 'videos', type: 'json', admin: { description: 'string[]: YouTube / Vimeo URLs, played with the source player' } },
     { name: 'credits', type: 'textarea' },
     { name: 'sourceUrl', type: 'text' },
+    {
+      name: 'alsoAt',
+      type: 'json',
+      admin: { description: '{source, sourceKey, url, awards}[]: the same campaign on other sources, merged into this one (status "duplicate" on those rows)' },
+    },
   ],
 }

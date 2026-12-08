@@ -138,3 +138,54 @@ export const campaignKeysEndpoint: Endpoint = {
     return Response.json({ keys: rows.map((r: any) => r.source_key) })
   },
 }
+
+/**
+ * POST /api/campaigns/merge {primary: sourceKey, duplicates: sourceKey[]}
+ * The same campaign listed on several sources (or in several award categories) becomes one:
+ * the primary keeps its idea card and vectors, gains every award and a link to each other listing
+ * (alsoAt), and borrows images/videos it lacks. The duplicates get status "duplicate", so search,
+ * browse, similar and facets skip them. Idempotent.
+ */
+export const campaignMergeEndpoint: Endpoint = {
+  path: '/merge',
+  method: 'post',
+  handler: async (req) => {
+    const denied = importGuard(req)
+    if (denied) return denied
+    const b = await body(req)
+    const keys: string[] = [b.primary, ...(Array.isArray(b.duplicates) ? b.duplicates : [])].filter((k) => typeof k === 'string')
+    if (keys.length < 2) return Response.json({ error: 'primary and duplicates required' }, { status: 400 })
+    const { docs } = await req.payload.find({
+      collection: 'campaigns' as any,
+      where: { sourceKey: { in: keys } },
+      limit: keys.length,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const byKey = new Map<string, any>(docs.map((d: any) => [d.sourceKey, d]))
+    const primary: any = byKey.get(b.primary)
+    if (!primary) return Response.json({ error: 'primary not found' }, { status: 404 })
+    const dups: any[] = keys.slice(1).flatMap((k) => (k !== b.primary && byKey.get(k) ? [byKey.get(k)] : []))
+    const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : [])
+    const awards = [...new Set([...list(primary.awards), ...dups.flatMap((d) => list(d.awards))])]
+    const also = new Map<string, any>((Array.isArray(primary.alsoAt) ? primary.alsoAt : []).map((a: any) => [a.sourceKey, a]))
+    for (const d of dups) also.set(d.sourceKey, { source: d.source, sourceKey: d.sourceKey, url: d.sourceUrl ?? null, awards: list(d.awards) })
+    const data: any = { awards, alsoAt: [...also.values()] }
+    if (!list(primary.videos).length) {
+      const v = dups.flatMap((d) => list(d.videos))
+      if (v.length) data.videos = [...new Set(v)]
+    }
+    if (!list(primary.images).length) {
+      const i = dups.flatMap((d) => list(d.images))
+      if (i.length) data.images = [...new Set(i)].slice(0, 12)
+    }
+    if (primary.status === 'duplicate') data.status = 'active'
+    await req.payload.update({ collection: 'campaigns' as any, id: primary.id, data, overrideAccess: true })
+    for (const d of dups) {
+      if (d.status !== 'duplicate') {
+        await req.payload.update({ collection: 'campaigns' as any, id: d.id, data: { status: 'duplicate' }, overrideAccess: true })
+      }
+    }
+    return Response.json({ primary: primary.sourceKey, merged: dups.map((d) => d.sourceKey), awards: awards.length })
+  },
+}

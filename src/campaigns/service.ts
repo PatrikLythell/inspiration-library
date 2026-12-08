@@ -55,7 +55,9 @@ export function campaignWhere(f: CampaignFilters, params: unknown[]): string {
   }
   if (f.sources?.length) {
     params.push(f.sources)
-    parts.push(`c.source::text = ANY($${params.length}::text[])`)
+    parts.push(
+      `(c.source::text = ANY($${params.length}::text[]) OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(c.also_at, '[]'::jsonb)) a WHERE a->>'source' = ANY($${params.length}::text[])))`,
+    )
   }
   if (f.countries?.length) {
     params.push(f.countries)
@@ -163,6 +165,7 @@ export function campaignCard(d: any, full = false) {
       results: d.idea?.results ?? '',
     },
     sourceUrl: d.sourceUrl ?? null,
+    alsoAt: Array.isArray(d.alsoAt) ? d.alsoAt : [],
     ...(full ? { description: d.description ?? '', credits: d.credits ?? '' } : {}),
   }
 }
