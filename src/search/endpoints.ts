@@ -4,7 +4,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 
 import { addReference, fetchImage } from '../import/add'
 import { setVector, syncMediaTags, upsertSidecar } from '../import/sidecar'
-import { hydrate } from './lib'
+import { hydrate, nearest } from './lib'
 import { byPalette, facets, searchReferences, similarReferences } from './service'
 
 const body = async (req: PayloadRequest): Promise<any> => {
@@ -195,5 +195,34 @@ export const keysEndpoint: Endpoint = {
       [u.searchParams.get('source'), after],
     )
     return Response.json({ keys: rows.map((r: any) => r.source_key), last: rows.at(-1)?.id ?? null })
+  },
+}
+
+/**
+ * POST /api/references/nearest {vectors: number[][], limit?} — the closest library references to each vector
+ * (cross-source duplicate check for scrape pipelines). Same guard as import: admin or x-import-token. Max 64 vectors per call.
+ */
+export const nearestEndpoint: Endpoint = {
+  path: '/nearest',
+  method: 'post',
+  handler: async (req) => {
+    const denied = importGuard(req)
+    if (denied) return denied
+    const b = await body(req)
+    const vectors: number[][] = Array.isArray(b.vectors) ? b.vectors.slice(0, 64) : []
+    if (!vectors.length) return Response.json({ error: 'vectors required' }, { status: 400 })
+    const limit = Math.min(Math.max(Number(b.limit ?? 1), 1), 10)
+    const hits = []
+    for (const v of vectors) hits.push(await nearest(req.payload, v, { limit }))
+    const ids = [...new Set(hits.flat().map((h) => h.id))]
+    const { rows } = ids.length
+      ? await (req.payload.db as any).pool.query(`SELECT id, source, source_key FROM "references" WHERE id = ANY($1::int[])`, [ids])
+      : { rows: [] }
+    const meta = new Map(rows.map((r: any) => [Number(r.id), r]))
+    return Response.json({
+      results: hits.map((hs) =>
+        hs.map((h) => ({ id: h.id, score: h.score, source: (meta.get(h.id) as any)?.source, sourceKey: (meta.get(h.id) as any)?.source_key })),
+      ),
+    })
   },
 }
