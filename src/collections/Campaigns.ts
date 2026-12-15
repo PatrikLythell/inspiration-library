@@ -49,7 +49,7 @@ export const Campaigns: CollectionConfig = {
       type: 'select',
       required: true,
       index: true,
-      options: ['adsoftheworld', '100wattaren', 'guldagget', 'upload'],
+      options: ['adsoftheworld', '100wattaren', 'guldagget', 'contentawards', 'upload'],
     },
     {
       name: 'status',

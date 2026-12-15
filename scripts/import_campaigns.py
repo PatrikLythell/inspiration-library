@@ -50,7 +50,7 @@ def award_from_collection(col):
 
 def to_campaign(raw, card):
     slug = raw["slug"]
-    source = raw.get("source") if raw.get("source") in ("100wattaren", "guldagget") else (
+    source = raw.get("source") if raw.get("source") in ("100wattaren", "guldagget", "contentawards") else (
         "100wattaren" if slug.startswith("100w-") else "adsoftheworld")
     year = raw.get("year")
     if not year:
@@ -97,7 +97,7 @@ def to_campaign(raw, card):
 cache_path = os.path.join(D, "emb_cache.json")
 cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
 done = set()
-for src in ("adsoftheworld", "100wattaren", "guldagget"):
+for src in ("adsoftheworld", "100wattaren", "guldagget", "contentawards"):
     try:
         done |= set(call(f"/api/campaigns/keys?source={src}")["keys"])
     except Exception as e:

@@ -41,8 +41,23 @@ const ARRAY_COLS: Record<string, string> = {
   mechanics: 'c.idea_mechanics',
 }
 
+/**
+ * Campaign sources kept in the database but left out of every search, browse, facet and "similar" result
+ * (like HIDDEN_SOURCES for references). Comma list, empty by default, e.g. HIDDEN_CAMPAIGN_SOURCES=contentawards.
+ */
+export const hiddenCampaignSources = (): string[] =>
+  (process.env.HIDDEN_CAMPAIGN_SOURCES ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+
 export function campaignWhere(f: CampaignFilters, params: unknown[]): string {
   const parts = [`c.status = 'active'`]
+  const hidden = hiddenCampaignSources()
+  if (hidden.length) {
+    params.push(hidden)
+    parts.push(`NOT (c.source::text = ANY($${params.length}::text[]))`)
+  }
   for (const [key, col] of Object.entries(ARRAY_COLS)) {
     const values = (f as any)[key] as string[] | undefined
     if (!values?.length) continue
