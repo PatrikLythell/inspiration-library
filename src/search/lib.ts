@@ -64,9 +64,25 @@ export async function embed(input: { text?: string; imageUrl?: string }): Promis
   return normalise(json.data[0].embedding)
 }
 
+/**
+ * Sources kept in the database (backup) but left out of every search, browse, facet and "similar" result.
+ * Creative Boom hidden 2026-12-15 (quality too uneven). Set HIDDEN_SOURCES="" to show everything again,
+ * or a comma list to hide others.
+ */
+export const hiddenSources = (): string[] =>
+  (process.env.HIDDEN_SOURCES ?? 'creativeboom')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+
 /** Builds the WHERE clause for filters; params are appended to `params`. */
 export function whereClause(f: Filters, params: unknown[]): string {
   const parts = [`r.status = 'active'`]
+  const hidden = hiddenSources()
+  if (hidden.length) {
+    params.push(hidden)
+    parts.push(`NOT (r.source::text = ANY($${params.length}::text[]))`)
+  }
   for (const [cat, values] of Object.entries(f.tags ?? {})) {
     if (!TAG_KEYS.has(cat) || !values?.length) continue
     params.push(values)
