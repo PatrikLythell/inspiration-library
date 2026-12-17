@@ -7,7 +7,8 @@ import * as migration_20261204_135001_campaign_boards from './20261204_135001_ca
 import * as migration_20261208_083757_campaigns_guldagget_source from './20261208_083757_campaigns_guldagget_source';
 import * as migration_20261208_124457_user_roles from './20261208_124457_user_roles';
 import * as migration_20261208_131500_campaigns_also_at from './20261208_131500_campaigns_also_at';
-import * as migration_20261215_100000_campaigns_contentawards_source from './20261215_100000_campaigns_contentawards_source';
+import * as migration_20261215_100000_museumdepartment_source from './20261215_100000_museumdepartment_source';
+import * as migration_20261215_110000_campaigns_contentawards_source from './20261215_110000_campaigns_contentawards_source';
 
 export const migrations = [
   {
@@ -56,8 +57,13 @@ export const migrations = [
     name: '20261208_131500_campaigns_also_at'
   },
   {
-    up: migration_20261215_100000_campaigns_contentawards_source.up,
-    down: migration_20261215_100000_campaigns_contentawards_source.down,
-    name: '20261215_100000_campaigns_contentawards_source'
+    up: migration_20261215_100000_museumdepartment_source.up,
+    down: migration_20261215_100000_museumdepartment_source.down,
+    name: '20261215_100000_museumdepartment_source'
+  },
+  {
+    up: migration_20261215_110000_campaigns_contentawards_source.up,
+    down: migration_20261215_110000_campaigns_contentawards_source.down,
+    name: '20261215_110000_campaigns_contentawards_source'
   },
 ];

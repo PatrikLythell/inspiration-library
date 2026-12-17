@@ -280,6 +280,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   visualjournal: 'Visual Journal',
   creativeboom: 'Creative Boom',
   bpando: 'BP&O',
+  museumdepartment: 'Museum Department',
   upload: 'Added by team',
   generated: 'Generated',
   adsoftheworld: 'Ads of the World',

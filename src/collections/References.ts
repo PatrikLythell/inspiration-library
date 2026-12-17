@@ -4,6 +4,7 @@ import type { CollectionConfig } from 'payload'
 import {
   addEndpoint,
   keysEndpoint,
+  nearestEndpoint,
   cardEndpoint,
   facetsEndpoint,
   importEndpoint,
@@ -33,7 +34,7 @@ export const References: CollectionConfig = {
     update: adminOnly,
     delete: adminOnly,
   },
-  endpoints: [keysEndpoint, addEndpoint, importEndpoint, syncTagsEndpoint, searchEndpoint, facetsEndpoint, similarSetEndpoint, similarEndpoint, cardEndpoint],
+  endpoints: [keysEndpoint, nearestEndpoint, addEndpoint, importEndpoint, syncTagsEndpoint, searchEndpoint, facetsEndpoint, similarSetEndpoint, similarEndpoint, cardEndpoint],
   fields: [
     { name: 'sourceKey', type: 'text', required: true, unique: true, index: true },
     {
@@ -41,7 +42,7 @@ export const References: CollectionConfig = {
       type: 'select',
       required: true,
       index: true,
-      options: ['brandarchive', 'visualjournal', 'creativeboom', 'bpando', 'upload'],
+      options: ['brandarchive', 'visualjournal', 'creativeboom', 'bpando', 'museumdepartment', 'upload'],
     },
     {
       name: 'storage',
