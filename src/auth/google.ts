@@ -19,14 +19,13 @@ export const safeRedirect = (target: string | null | undefined) =>
   target && target.startsWith('/') && !target.startsWith('//') ? target : '/library'
 
 /**
- * Role for a new account made by a Google sign-in. With GOOGLE_ADMIN_DOMAINS set, only those domains
- * become admins and the other allowed domains (guest studios) become members; unset, everyone is admin.
+ * Role for a new account made by a Google sign-in: member, unless the email is listed in
+ * GOOGLE_ADMIN_EMAILS (comma separated). Existing accounts keep the role they have.
  */
 export const roleForEmail = (email: string): 'admin' | 'member' => {
-  const admins = (process.env.GOOGLE_ADMIN_DOMAINS ?? '')
+  const admins = (process.env.GOOGLE_ADMIN_EMAILS ?? '')
     .split(',')
-    .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
+    .map((e) => e.trim().toLowerCase())
     .filter(Boolean)
-  if (!admins.length) return 'admin'
-  return admins.includes(email.split('@')[1] ?? '') ? 'admin' : 'member'
+  return admins.includes(email.trim().toLowerCase()) ? 'admin' : 'member'
 }

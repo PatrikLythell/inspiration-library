@@ -22,15 +22,14 @@ Chrome / Edge / Arc / Brave (Manifest V3).
 
 Both return a 90-day token (`Authorization: Bearer ilx.…`, HMAC with `PAYLOAD_SECRET`), checked by
 an auth strategy on Users, so the extension has the same rights as the person on the website.
-New accounts from a Google sign-in are admins unless `GOOGLE_ADMIN_DOMAINS` is set; then only those
-domains are admins and the other allowed domains become members.
+New accounts from a Google sign-in are members; only emails in `GOOGLE_ADMIN_EMAILS` become admins.
 
 ## Server environment (Vercel)
 
 | Variable | Value |
 |---|---|
 | `GOOGLE_ALLOWED_DOMAINS` | `ppp.group,spoon.se,ohmy.se,rodolfostudios.se` |
-| `GOOGLE_ADMIN_DOMAINS` | e.g. `ppp.group` (optional) |
+| `GOOGLE_ADMIN_EMAILS` | your own email (everyone else becomes a member) |
 | `GOOGLE_EXTENSION_CLIENT_ID` | client id of the "Chrome extension" OAuth client |
 | `EXTENSION_IDS` | the Web Store item id (only that extension may receive tokens) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | web OAuth client (website Google button, optional for the extension) |

@@ -9,7 +9,6 @@ describe('browser extension sign-in', () => {
   beforeAll(() => {
     process.env.PAYLOAD_SECRET = 'test-secret'
     delete process.env.EXTENSION_IDS
-    delete process.env.GOOGLE_ADMIN_DOMAINS
   })
 
   it('round-trips a token and rejects tampering and expiry', () => {
@@ -48,11 +47,13 @@ describe('browser extension sign-in', () => {
     expect(none.user).toBeNull()
   })
 
-  it('guest studio domains become members when admin domains are set', () => {
-    expect(roleForEmail('a@ohmy.se')).toBe('admin')
-    process.env.GOOGLE_ADMIN_DOMAINS = 'ppp.group, spoon.se'
-    expect(roleForEmail('a@ppp.group')).toBe('admin')
+  it('Google sign-ins become members unless listed as admins', () => {
+    delete process.env.GOOGLE_ADMIN_EMAILS
+    expect(roleForEmail('a@ppp.group')).toBe('member')
+    process.env.GOOGLE_ADMIN_EMAILS = 'Boss@ppp.group'
+    expect(roleForEmail('boss@ppp.group')).toBe('admin')
+    expect(roleForEmail('a@ppp.group')).toBe('member')
     expect(roleForEmail('a@ohmy.se')).toBe('member')
-    delete process.env.GOOGLE_ADMIN_DOMAINS
+    delete process.env.GOOGLE_ADMIN_EMAILS
   })
 })
