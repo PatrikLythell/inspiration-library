@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "serverUrl": {
+      "title": "Library address",
+      "description": "Address of the inspiration library, e.g. https://inspiration-library-woad.vercel.app",
+      "type": "string"
+    }
+  }
+}

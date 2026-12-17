@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminField, adminOnly, isAdmin, selfOrAdmin } from '../access'
+import { extensionStrategy } from '../auth/extension'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -15,7 +16,8 @@ export const Users: CollectionConfig = {
     update: selfOrAdmin,
     delete: adminOnly,
   },
-  auth: true,
+  // Local email/password + JWT stays on; the extension's bearer token is checked first.
+  auth: { strategies: [extensionStrategy] },
   fields: [
     // Email added by default
     {

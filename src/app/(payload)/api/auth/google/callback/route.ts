@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto'
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 
-import { allowedDomains, callbackURL, googleEnabled, siteURL, STATE_COOKIE } from '@/auth/google'
+import { allowedDomains, callbackURL, googleEnabled, roleForEmail, siteURL, STATE_COOKIE } from '@/auth/google'
 
 const fail = (req: Request, reason: string) =>
   NextResponse.redirect(`${siteURL(req)}/admin/login?error=${encodeURIComponent(reason)}`)
@@ -60,9 +60,9 @@ export async function GET(req: Request) {
   if (docs[0]) {
     await payload.update({ collection: 'users', id: docs[0].id, data: { password }, overrideAccess: true })
   } else {
-    await payload.create({ collection: 'users', data: { email, password, role: 'admin' } as any, overrideAccess: true })
+    await payload.create({ collection: 'users', data: { email, password, role: roleForEmail(email) } as any, overrideAccess: true })
   }
-  const login = await payload.login({ collection: 'users', data: { email, password, role: 'admin' } as any, overrideAccess: true })
+  const login = await payload.login({ collection: 'users', data: { email, password } as any, overrideAccess: true })
   const res = NextResponse.redirect(`${siteURL(req)}${saved.redirect}`)
   res.cookies.set(`${payload.config.cookiePrefix}-token`, login.token!, {
     httpOnly: true,
