@@ -183,6 +183,15 @@ chrome.runtime.onConnect.addListener((port) => {
         send({ type: 'fatal', error: e?.message || 'Could not sign in' })
       }
     }
+    if (msg.type === 'createBoard') {
+      try {
+        const out = await api('/api/boards', { method: 'POST', body: JSON.stringify({ name: String(msg.name).slice(0, 120) }) })
+        const b = out.doc ?? out
+        send({ type: 'board', board: { id: b.id, name: b.name } })
+      } catch (e) {
+        send({ type: 'board', error: e?.message || 'Could not create the board' })
+      }
+    }
     if (msg.type === 'save') {
       const queue = [...msg.items]
       const worker = async () => {

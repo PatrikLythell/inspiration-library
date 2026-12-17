@@ -4,8 +4,10 @@ Chrome / Edge / Arc / Brave (Manifest V3).
 
 - **Right-click an image → Save to Inspiration Bank.** Also on links to image files.
 - **Right-click the page → Save images from this page…** (or the toolbar button, or Alt+Shift+S):
-  an overlay lists every image of at least 150 px, including full-size files behind thumbnails and
-  CSS backgrounds. Pick, choose a board, save. Three saves run at a time.
+  an Eagle-style Batch Save panel lists every image on the page (full-size files behind thumbnails,
+  srcset, CSS backgrounds, og:image) with title and size / format, a thumbnail-size slider, search,
+  Resolution / Format / Domain filters with counts, shift-click ranges, a board picker (or a new
+  board) and Save. Three saves run at a time, with status on each tile.
 - Each save goes to `POST /api/references/add` (tagged, embedded, duplicate-checked at 0.96 like
   every other image), with the page as source and the page title as tagger context.
 - The toolbar popup sets a default board for right-click saves.
