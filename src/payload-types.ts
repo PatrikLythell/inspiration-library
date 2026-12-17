@@ -479,7 +479,7 @@ export interface Tag {
 export interface Campaign {
   id: number;
   sourceKey: string;
-  source: 'adsoftheworld' | '100wattaren' | 'guldagget' | 'upload';
+  source: 'adsoftheworld' | '100wattaren' | 'guldagget' | 'contentawards' | 'upload';
   status?: ('active' | 'hidden' | 'duplicate' | 'dead-link') | null;
   title: string;
   brand?: string | null;

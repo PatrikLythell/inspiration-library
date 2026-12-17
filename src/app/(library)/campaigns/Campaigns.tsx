@@ -324,7 +324,7 @@ function Detail({
                   )}
                 </dl>
                 {c.description && (
-                  <details className="cmp-source" open={c.source === '100wattaren' || c.source === 'guldagget'}>
+                  <details className="cmp-source" open={c.source === '100wattaren' || c.source === 'guldagget' || c.source === 'contentawards'}>
                     <summary>Case text from {SOURCE_LABEL[c.source] ?? c.source}</summary>
                     <p>{c.description}</p>
                   </details>

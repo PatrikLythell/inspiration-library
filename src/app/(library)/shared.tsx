@@ -286,6 +286,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   adsoftheworld: 'Ads of the World',
   '100wattaren': '100-wattaren',
   guldagget: 'Guldägget',
+  contentawards: 'Swedish Content Awards',
 }
 
 /** One collapsible filter list in the sidebar (Source, Mood, Mechanics …), the same in both sections. */
