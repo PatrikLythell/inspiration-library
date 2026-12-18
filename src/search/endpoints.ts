@@ -148,7 +148,8 @@ export const cardEndpoint: Endpoint = {
 }
 
 /**
- * POST /api/references/add {image?: base64 | data URL, url?: image link, filename?, sourceUrl?, credit?, board?, force?}
+ * POST /api/references/add {image?: base64 | data URL, url?: image link, filename?, sourceUrl?, credit?, context?, board?, force?}
+ * `context` (e.g. the page title and alt text) is a hint for the tagger. Used by the library, MCP and the browser extension.
  * Adds your own reference: auto-tagged and embedded like the scraped ones. Returns {duplicate, reference}.
  */
 export const addEndpoint: Endpoint = {
@@ -168,6 +169,7 @@ export const addEndpoint: Endpoint = {
         filename: b.filename,
         sourceUrl: b.sourceUrl ?? (b.image ? null : b.url),
         credit: b.credit ?? null,
+        context: typeof b.context === 'string' ? b.context.slice(0, 500) : null,
         board: b.board ? Number(b.board) : null,
         userId: (req.user as any)?.id,
         force: Boolean(b.force),

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "PPP Inspiration Bank",
+  "short_name": "Inspiration Bank",
+  "version": "0.1.0",
+  "description": "Save images to the PPP inspiration bank: right-click an image, or pick several from a page.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Inspiration Bank", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["contextMenus", "identity", "storage", "scripting", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "oauth2": {
+    "client_id": "__GOOGLE_EXTENSION_CLIENT_ID__",
+    "scopes": ["https://www.googleapis.com/auth/userinfo.email"]
+  },
+  "storage": { "managed_schema": "managed_schema.json" },
+  "commands": {
+    "save-images": { "suggested_key": { "default": "Alt+Shift+S" }, "description": "Pick images from this page to save" }
+  }
+}
